@@ -36,6 +36,7 @@ export default function Dial({ minutes, label }: DialProps) {
   return (
     <svg className="dial" viewBox="0 0 480 480" role="img" aria-label={label}>
       <circle className="dial__rim" cx="240" cy="240" r="230" />
+      <circle className="dial__ring" cx="240" cy="240" r="182" aria-hidden="true" />
 
       <g aria-hidden="true">
         {TICKS.map((i) => {
@@ -67,7 +68,8 @@ export default function Dial({ minutes, label }: DialProps) {
       </g>
 
       <g className="dial__hand" style={{ transform: `rotate(${handAngle}deg)` }} aria-hidden="true">
-        <line x1="240" y1="268" x2="240" y2="86" />
+        <polygon points="232,264 248,264 243,84 237,84" />
+        <rect x="236" y="262" width="8" height="22" />
       </g>
 
       <g
@@ -75,7 +77,8 @@ export default function Dial({ minutes, label }: DialProps) {
         style={{ transform: `rotate(${seconds * 6}deg)` }}
         aria-hidden="true"
       >
-        <line x1="240" y1="268" x2="240" y2="40" />
+        <line x1="240" y1="286" x2="240" y2="38" />
+        <circle cx="240" cy="272" r="6" />
       </g>
 
       <circle className="dial__hub" cx="240" cy="240" r="9" aria-hidden="true" />

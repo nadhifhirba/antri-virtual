@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueueStore } from '@/lib/store';
 import Dial from '@/components/dial';
 
@@ -16,6 +16,15 @@ export default function ManageQueuePage() {
   const skipCustomer = useQueueStore((state) => state.skipCustomer);
   const resetQueue = useQueueStore((state) => state.resetQueue);
   const [flash, setFlash] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (confirmOpen && !dialog.open) dialog.showModal();
+    if (!confirmOpen && dialog.open) dialog.close();
+  }, [confirmOpen]);
 
   const waiting = useMemo(() => (queue ? Math.max(0, queue.lastNumber - queue.currentNumber) : 0), [queue]);
   const eta = queue ? waiting * queue.estimatedWait : 0;
@@ -43,6 +52,13 @@ export default function ManageQueuePage() {
   const handleAction = (action: () => void, message: string) => {
     action();
     setFlash(message);
+    window.setTimeout(() => setFlash(''), 1800);
+  };
+
+  const handleReset = () => {
+    resetQueue(queue.id);
+    setConfirmOpen(false);
+    setFlash('Antrean direset ke awal.');
     window.setTimeout(() => setFlash(''), 1800);
   };
 
@@ -86,11 +102,7 @@ export default function ManageQueuePage() {
             >
               Lewati satu nomor
             </button>
-            <button
-              type="button"
-              onClick={() => handleAction(() => resetQueue(queue.id), 'Antrean direset ke awal.')}
-              className="button button--danger"
-            >
+            <button type="button" onClick={() => setConfirmOpen(true)} className="button button--danger">
               Reset antrean
             </button>
           </div>
@@ -125,6 +137,33 @@ export default function ManageQueuePage() {
           </dl>
         </div>
       </section>
+
+      <dialog
+        ref={dialogRef}
+        className="dialog"
+        aria-labelledby="reset-title"
+        onClose={() => setConfirmOpen(false)}
+      >
+        <h2 id="reset-title" className="dialog__title">
+          Reset antrean?
+        </h2>
+        <p className="dialog__body">
+          Nomor yang sudah dipanggil dan sisa antrean dihapus. Nomor berikutnya mulai lagi dari 001.
+        </p>
+        <div className="dialog__actions">
+          <button
+            type="button"
+            className="button button--quiet"
+            onClick={() => setConfirmOpen(false)}
+            autoFocus
+          >
+            Batal
+          </button>
+          <button type="button" className="button button--danger" onClick={handleReset}>
+            Ya, reset antrean
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }
