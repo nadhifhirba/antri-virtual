@@ -53,85 +53,101 @@ export default function QueuePage() {
   if (!queue) {
     return (
       <section className="rounded-[2rem] border border-white/10 bg-zinc-950 p-6 text-center">
-        <h1 className="text-2xl font-bold">Antrian tidak ditemukan</h1>
+        <h2 className="type-title font-bold">Antrean tidak ditemukan</h2>
+        <p className="type-lede mt-2 text-zinc-400">Tautan ini tidak cocok dengan antrean yang tersimpan di peramban.</p>
         <Link href="/" className="mt-4 inline-flex items-center gap-2 text-orange-300 transition hover:text-orange-200">
-          <ArrowLeft className="h-4 w-4" />
-          Kembali ke dashboard
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Kembali ke papan antrean
         </Link>
       </section>
     );
   }
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5" aria-labelledby="queue-title">
       <div className="flex items-center justify-between gap-3">
         <Link href="/" className="inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-white">
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Kembali
         </Link>
-        <span className="rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-200">
-          TAKE A NUMBER
+        <span className="type-micro rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 font-semibold uppercase text-orange-200">
+          Ambil nomor
         </span>
       </div>
 
       <div className="rounded-[2rem] border border-orange-400/20 bg-zinc-950 p-5 shadow-[0_25px_70px_rgba(0,0,0,0.35)] sm:p-6">
-        <span className="inline-flex rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 text-xs font-semibold tracking-[0.22em] text-orange-200">
+        <span className="type-micro inline-flex rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 font-semibold uppercase text-orange-200">
           {queue.location}
         </span>
-        <h1 className="mt-4 text-3xl font-black leading-tight">{queue.name}</h1>
-        <p className="mt-2 text-sm text-zinc-400">Ambil nomor, lihat posisi, dan pantau estimasi tunggu secara live.</p>
+        <h2 id="queue-title" className="type-hero mt-4 font-black leading-tight">{queue.name}</h2>
+        <p className="type-lede mt-2 text-zinc-400">
+          Ambil nomor, lihat posisi, dan pantau perkiraan tunggu. Halaman ini memperbarui data setiap kali
+          antrean bergerak.
+        </p>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div className="rounded-[2rem] border border-white/10 bg-white/5 p-5">
-            <div className="text-sm text-zinc-400">Nomor kamu</div>
-            <div className="mt-2 text-6xl font-black leading-none text-orange-300">{ticketNumber ?? '--'}</div>
-            <div className="mt-2 text-sm text-zinc-400">{status}</div>
+            <div className="type-meta text-zinc-400">Nomor kamu</div>
+            <div className="split-number mt-2 text-6xl font-black leading-none text-orange-300">
+              {ticketNumber ?? '--'}
+            </div>
+            <p className="type-meta mt-2 text-zinc-400" aria-live="polite">{status}</p>
           </div>
           <div className="rounded-[2rem] border border-white/10 bg-white/5 p-5">
-            <div className="flex items-center gap-2 text-sm text-zinc-400">
-              <Users className="h-4 w-4" />
+            <div className="type-meta flex items-center gap-2 text-zinc-400">
+              <Users className="h-4 w-4" aria-hidden="true" />
               Posisi di antrean
             </div>
-            <div className="mt-2 text-6xl font-black leading-none text-white">{ticketNumber ? position : '--'}</div>
-            <div className="mt-2 text-sm text-zinc-400">
-              {ticketNumber ? `${Math.max(0, position - 1)} orang di depanmu` : 'Ambil nomor untuk melihat posisi'}
+            <div className="split-number mt-2 text-6xl font-black leading-none text-white">
+              {ticketNumber ? position : '--'}
             </div>
+            <p className="type-meta mt-2 text-zinc-400">
+              {ticketNumber ? `${Math.max(0, position - 1)} orang di depanmu` : 'Ambil nomor untuk melihat posisi'}
+            </p>
           </div>
         </div>
 
         <div className="mt-6 rounded-[2rem] border border-white/10 bg-black/20 p-5">
-          <div className="flex items-center justify-between gap-3 text-sm text-zinc-400">
-            <span>Progress menuju giliranmu</span>
+          <div className="type-meta flex items-center justify-between gap-3 text-zinc-400">
+            <span id="progress-label">Progres menuju giliranmu</span>
             <span>{progress}%</span>
           </div>
-          <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/10">
+          <div
+            role="progressbar"
+            aria-labelledby="progress-label"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            className="mt-3 h-3 overflow-hidden rounded-full bg-white/10"
+          >
             <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-300 transition-all" style={{ width: `${progress}%` }} />
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.24em] text-zinc-500">
-                <Clock3 className="h-4 w-4 text-orange-300" />
-                Estimasi tunggu
-              </div>
-              <div className="mt-2 text-2xl font-bold text-white">{ticketNumber ? `${waitingMinutes} menit` : '--'}</div>
+              <dt className="type-micro flex items-center gap-2 uppercase text-zinc-500">
+                <Clock3 className="h-4 w-4 text-orange-300" aria-hidden="true" />
+                Perkiraan tunggu
+              </dt>
+              <dd className="mt-2 text-2xl font-bold text-white">{ticketNumber ? `${waitingMinutes} menit` : '--'}</dd>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.24em] text-zinc-500">
-                <Ticket className="h-4 w-4 text-orange-300" />
+              <dt className="type-micro flex items-center gap-2 uppercase text-zinc-500">
+                <Ticket className="h-4 w-4 text-orange-300" aria-hidden="true" />
                 Status antrean
-              </div>
-              <div className="mt-2 text-2xl font-bold text-white">{queue.currentNumber}/{queue.lastNumber}</div>
+              </dt>
+              <dd className="mt-2 text-2xl font-bold text-white">{queue.currentNumber}/{queue.lastNumber}</dd>
             </div>
-          </div>
+          </dl>
         </div>
 
         <button
+          type="button"
           onClick={handleTakeNumber}
           disabled={Boolean(ticketNumber)}
-          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-4 font-semibold text-black transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-300"
+          className="action mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-4 font-semibold text-black hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-300"
         >
-          <Ticket className="h-4 w-4" />
-          {ticketNumber ? 'Nomor sudah diambil' : 'Ambil Nomor'}
+          <Ticket className="h-4 w-4" aria-hidden="true" />
+          {ticketNumber ? 'Nomor sudah diambil' : 'Ambil nomor sekarang'}
         </button>
       </div>
     </section>

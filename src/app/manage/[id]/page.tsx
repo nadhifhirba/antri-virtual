@@ -20,10 +20,11 @@ export default function ManageQueuePage() {
   if (!queue) {
     return (
       <section className="rounded-[2rem] border border-white/10 bg-zinc-950 p-6 text-center">
-        <h1 className="text-2xl font-bold">Antrian tidak ditemukan</h1>
+        <h2 className="type-title font-bold">Antrean tidak ditemukan</h2>
+        <p className="type-lede mt-2 text-zinc-400">Tautan ini tidak cocok dengan antrean yang tersimpan di peramban.</p>
         <Link href="/" className="mt-4 inline-flex items-center gap-2 text-orange-300 transition hover:text-orange-200">
-          <ArrowLeft className="h-4 w-4" />
-          Kembali ke dashboard
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Kembali ke papan antrean
         </Link>
       </section>
     );
@@ -36,66 +37,70 @@ export default function ManageQueuePage() {
   };
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5" aria-labelledby="manage-title">
       <div className="flex items-center justify-between gap-3">
         <Link href="/" className="inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-white">
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Kembali
         </Link>
-        <span className="rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-200">
-          ADMIN VIEW
+        <span className="type-micro rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 font-semibold uppercase text-orange-200">
+          Tampilan petugas
         </span>
       </div>
 
       <div className="rounded-[2rem] border border-white/10 bg-zinc-950 p-5 shadow-[0_25px_70px_rgba(0,0,0,0.35)] sm:p-6">
         <div className="space-y-2">
-          <h1 className="text-3xl font-black">{queue.name}</h1>
-          <p className="text-sm text-zinc-400">{queue.location}</p>
+          <h2 id="manage-title" className="type-hero font-black">{queue.name}</h2>
+          <p className="type-meta text-zinc-400">{queue.location}</p>
         </div>
 
+        <p role="status" aria-live="polite" className="sr-only">{flash}</p>
         {flash ? (
           <div className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
-            <CheckCircle2 className="h-4 w-4" />
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             {flash}
           </div>
         ) : null}
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <dl className="mt-6 grid gap-4 sm:grid-cols-3">
           <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-            <div className="text-xs text-zinc-400">Sedang dipanggil</div>
-            <div className="mt-2 text-5xl font-black text-orange-300">{queue.currentNumber}</div>
+            <dt className="type-meta text-zinc-400">Sedang dipanggil</dt>
+            <dd className="split-number mt-2 text-5xl font-black text-orange-300">{queue.currentNumber}</dd>
           </div>
           <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-            <div className="text-xs text-zinc-400">Nomor terakhir</div>
-            <div className="mt-2 text-5xl font-black text-white">{queue.lastNumber}</div>
+            <dt className="type-meta text-zinc-400">Nomor terakhir</dt>
+            <dd className="split-number mt-2 text-5xl font-black text-white">{queue.lastNumber}</dd>
           </div>
           <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-            <div className="text-xs text-zinc-400">Sisa antrean</div>
-            <div className="mt-2 text-5xl font-black text-white">{waiting}</div>
+            <dt className="type-meta text-zinc-400">Sisa antrean</dt>
+            <dd className="split-number mt-2 text-5xl font-black text-white">{waiting}</dd>
           </div>
-        </div>
+        </dl>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button
+            type="button"
             onClick={() => handleAction(() => nextCustomer(queue.id), 'Nomor berikutnya sudah dipanggil.')}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3.5 font-semibold text-black transition hover:bg-orange-400"
+            className="action inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3.5 font-semibold text-black hover:bg-orange-400"
           >
-            <Forward className="h-4 w-4" />
-            Next Customer
+            <Forward className="h-4 w-4" aria-hidden="true" />
+            Panggil berikutnya
           </button>
           <button
+            type="button"
             onClick={() => handleAction(() => skipCustomer(queue.id), 'Satu nomor dilewati.')}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 font-semibold text-white transition hover:border-orange-400/40 hover:bg-orange-500/10 hover:text-orange-200"
+            className="action inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 font-semibold text-white hover:border-orange-400/40 hover:bg-orange-500/10 hover:text-orange-200"
           >
-            <SkipForward className="h-4 w-4" />
-            Skip
+            <SkipForward className="h-4 w-4" aria-hidden="true" />
+            Lewati satu nomor
           </button>
           <button
-            onClick={() => handleAction(() => resetQueue(queue.id), 'Antrian direset ke awal.')}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-red-400/20 bg-red-500/10 px-5 py-3.5 font-semibold text-red-200 transition hover:bg-red-500/20"
+            type="button"
+            onClick={() => handleAction(() => resetQueue(queue.id), 'Antrean direset ke awal.')}
+            className="action inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-red-400/20 bg-red-500/10 px-5 py-3.5 font-semibold text-red-200 hover:bg-red-500/20"
           >
-            <RotateCcw className="h-4 w-4" />
-            Reset Queue
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Reset antrean
           </button>
         </div>
       </div>

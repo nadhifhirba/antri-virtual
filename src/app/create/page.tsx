@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Clock3, MapPin, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { useQueueStore } from '@/lib/store';
+import { IconPin, IconPlus } from '@/components/icons';
 
 export default function CreateQueuePage() {
   const router = useRouter();
@@ -24,70 +25,83 @@ export default function CreateQueuePage() {
   };
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5" aria-labelledby="create-title">
       <div className="flex items-center justify-between gap-3">
         <Link href="/" className="inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-white">
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Kembali
         </Link>
       </div>
 
       <div className="rounded-[2rem] border border-orange-400/20 bg-zinc-950 p-5 shadow-[0_25px_70px_rgba(0,0,0,0.35)] sm:p-6">
-        <span className="inline-flex rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 text-xs font-semibold tracking-[0.22em] text-orange-200">
-          BUAT ANTRIAN BARU
+        <span className="type-micro inline-flex rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 font-semibold uppercase text-orange-200">
+          Buat antrean baru
         </span>
-        <h1 className="mt-4 text-3xl font-black">Tambahkan layanan baru</h1>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">
-          Isi nama layanan, lokasi, dan estimasi waktu per orang. Setelah dibuat, antrian langsung aktif.
+        <h2 id="create-title" className="type-hero mt-4 font-black">Tambahkan layanan baru</h2>
+        <p className="type-lede mt-2 text-zinc-400">
+          Isi nama layanan, lokasi, dan perkiraan waktu per orang. Antrean langsung aktif setelah disimpan.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <label className="block space-y-2">
-            <span className="text-sm font-medium text-zinc-300">Nama antrian</span>
+          <div className="space-y-2">
+            <label htmlFor="queue-name" className="block text-sm font-medium text-zinc-300">
+              Nama antrean
+            </label>
             <input
+              id="queue-name"
+              name="name"
               required
+              autoComplete="off"
+              aria-describedby="queue-name-hint"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Misalnya: Kantor Lurah Kebayoran"
-              className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white outline-none transition placeholder:text-zinc-500 focus:border-orange-400/50 focus:ring-2 focus:ring-orange-500/20"
+              className="field"
             />
-          </label>
+            <p id="queue-name-hint" className="type-meta text-zinc-500">
+              Nama loket atau layanan, misalnya Kantor Lurah Kebayoran.
+            </p>
+          </div>
 
-          <label className="block space-y-2">
-            <span className="flex items-center gap-2 text-sm font-medium text-zinc-300">
-              <MapPin className="h-4 w-4 text-orange-300" />
+          <div className="space-y-2">
+            <label htmlFor="queue-location" className="flex items-center gap-2 text-sm font-medium text-zinc-300">
+              <IconPin className="h-4 w-4 text-orange-300" />
               Lokasi / layanan
-            </span>
+            </label>
             <input
+              id="queue-location"
+              name="location"
               required
+              autoComplete="off"
               value={location}
               onChange={(event) => setLocation(event.target.value)}
-              placeholder="Jl. Raya Cilandak, Jakarta Selatan"
-              className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white outline-none transition placeholder:text-zinc-500 focus:border-orange-400/50 focus:ring-2 focus:ring-orange-500/20"
+              className="field"
             />
-          </label>
+          </div>
 
-          <label className="block space-y-2">
-            <span className="flex items-center gap-2 text-sm font-medium text-zinc-300">
-              <Clock3 className="h-4 w-4 text-orange-300" />
-              Estimasi waktu per orang (menit)
-            </span>
+          <div className="space-y-2">
+            <label htmlFor="queue-wait" className="block text-sm font-medium text-zinc-300">
+              Perkiraan waktu per orang (menit)
+            </label>
             <input
+              id="queue-wait"
+              name="estimatedWait"
               required
               type="number"
+              inputMode="numeric"
               min="1"
+              max="120"
               value={estimatedWait}
               onChange={(event) => setEstimatedWait(event.target.value)}
-              className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white outline-none transition placeholder:text-zinc-500 focus:border-orange-400/50 focus:ring-2 focus:ring-orange-500/20"
+              className="field"
             />
-          </label>
+          </div>
 
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3.5 font-semibold text-black transition hover:bg-orange-400"
+            className="action inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3.5 font-semibold text-black hover:bg-orange-400"
           >
-            <Plus className="h-4 w-4" />
-            Simpan Antrian
+            <IconPlus className="h-4 w-4" />
+            Simpan antrean
           </button>
         </form>
       </div>
