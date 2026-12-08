@@ -1,124 +1,158 @@
 'use client';
 
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import { useQueueStore } from '@/lib/store';
-import { IconChevron, IconClock, IconTicket, IconUsers } from '@/components/icons';
+import Dial from '@/components/dial';
+
+const pad = (value: number) => String(value).padStart(3, '0');
 
 export default function DashboardPage() {
   const queues = useQueueStore((state) => state.queues);
   const activeQueues = queues.filter((queue) => queue.isActive);
-  const serving = activeQueues.reduce((total, queue) => total + queue.currentNumber, 0);
+  const served = activeQueues.reduce((total, queue) => total + queue.currentNumber, 0);
+
+  const lead = [...activeQueues].sort(
+    (a, b) => (a.lastNumber - a.currentNumber) * a.estimatedWait - (b.lastNumber - b.currentNumber) * b.estimatedWait,
+  )[0];
+
+  const leadWaiting = lead ? Math.max(0, lead.lastNumber - lead.currentNumber) : 0;
+  const leadEta = lead ? leadWaiting * lead.estimatedWait : 0;
+  const leadIndex = lead ? activeQueues.findIndex((queue) => queue.id === lead.id) : -1;
+
+  if (!lead) {
+    return (
+      <div className="shell">
+        <section className="page-head" aria-labelledby="empty-title">
+          <h1 id="empty-title" className="page-title">
+            Belum ada antrean
+          </h1>
+          <p className="lede" style={{ marginTop: 'var(--space-lg)' }}>
+            Semua loket sedang tutup. Buka satu loket untuk mulai membagikan nomor.
+          </p>
+          <p style={{ marginTop: 'var(--space-xl)' }}>
+            <Link href="/create" className="button">
+              Buat antrean
+            </Link>
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <section className="departure-board p-6 sm:p-10" aria-labelledby="board-title">
-        <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-3">
-            <div className="status-row">
-              <span className="status-dot" aria-hidden="true" />
-              <span className="type-micro font-bold uppercase text-[#F59E0B]" style={{ fontFamily: 'var(--font-jetbrains)' }}>
-                Antrean berjalan
-              </span>
-            </div>
-            <h2 id="board-title" className="type-hero font-bold text-[#F1F5F9]" style={{ fontFamily: 'var(--font-space-grotesk)' }}>
-              Kelola antrean dengan{' '}
-              <span style={{ color: '#F59E0B' }}>presisi</span>
-            </h2>
-            <p className="type-lede max-w-lg text-[#94A3B8]">
-              Satu papan untuk semua loket. Nomor yang sedang dipanggil, sisa antrean, dan perkiraan
-              tunggu dihitung dari data yang sama.
+    <div className="shell">
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero__grid">
+          <div className="hero__text">
+            <h1 id="hero-title" className="hero__title rise" style={{ '--i': 0 } as CSSProperties}>
+              Antrean {leadEta} menit
+            </h1>
+            <p className="hero__line rise" style={{ '--i': 1 } as CSSProperties}>
+              {lead.name}. {leadWaiting} nomor menunggu.
             </p>
-          </div>
-          <div className="flex items-center gap-6 rounded-xl bg-[#162638]/80 px-6 py-4 ring-1 ring-[#F59E0B]/10">
-            <div className="text-center">
-              <div className="type-micro font-bold uppercase text-[#64748B]">Loket aktif</div>
-              <div className="split-number mt-1 text-5xl text-[#F59E0B]">{activeQueues.length}</div>
-              <div className="type-meta mt-1 text-[#64748B]">{serving} nomor terlayani</div>
+            <div className="hero__actions rise" style={{ '--i': 2 } as CSSProperties}>
+              <Link href={`/queue/${lead.id}`} className="button">
+                Ambil nomor
+              </Link>
+              <a href="#loket" className="link">
+                Lihat semua loket
+              </a>
             </div>
-            <div className="h-10 w-px bg-[#1E3A5F]/50" aria-hidden="true" />
-            <Link href="/create" className="action terminal-pill active">
-              Buat Antrean <IconChevron className="h-4 w-4" />
-            </Link>
+          </div>
+
+          <div className="dial-wrap rise" style={{ '--i': 2 } as CSSProperties}>
+            <Dial
+              minutes={leadEta}
+              label={`Jam antrean ${lead.name}: ${leadEta} menit menuju giliran`}
+            />
+            <dl className="dial-readout">
+              <div>
+                <dt>Loket</dt>
+                <dd className="num">{String(leadIndex + 1).padStart(2, '0')}</dd>
+              </div>
+              <div>
+                <dt>Dipanggil</dt>
+                <dd className="num">{pad(lead.currentNumber)}</dd>
+              </div>
+              <div>
+                <dt>Terakhir</dt>
+                <dd className="num">{pad(lead.lastNumber)}</dd>
+              </div>
+            </dl>
+            <p className="hero__caption">
+              Satu putaran 60 menit. Jarum hitam menunjuk sisa tunggu, jarum oranye berjalan tiap
+              detik.
+            </p>
           </div>
         </div>
       </section>
 
-      {activeQueues.length === 0 ? (
-        <div className="departure-board flex flex-col items-center gap-4 p-12 text-center">
-          <IconTicket className="h-10 w-10 text-[#64748B]" />
-          <h2 className="type-title font-bold" style={{ fontFamily: 'var(--font-space-grotesk)' }}>
-            Belum ada antrean aktif
-          </h2>
-          <p className="type-lede text-[#94A3B8]">Buat antrean baru untuk mulai melayani.</p>
-          <Link href="/create" className="action inline-flex items-center gap-2 rounded-full bg-[#F59E0B] px-6 py-3 text-sm font-bold text-[#0A101E]">
-            Buat Antrean <IconChevron className="h-4 w-4" />
-          </Link>
+      <section id="loket" className="board" aria-labelledby="board-title">
+        <div className="board__head">
+          <h2 id="board-title">Loket yang sedang buka</h2>
+          <p>
+            {activeQueues.length} loket, {served} nomor sudah dipanggil.
+          </p>
         </div>
-      ) : (
-        <div className="space-y-4">
-          {activeQueues.map((queue) => {
+
+        <ol className="board__list">
+          {activeQueues.map((queue, index) => {
             const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
             const eta = waiting * queue.estimatedWait;
 
             return (
-              <article key={queue.id} className="departure-board p-6 sm:p-7">
-                <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="space-y-5">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="type-title font-bold text-[#F1F5F9]" style={{ fontFamily: 'var(--font-space-grotesk)' }}>
-                          {queue.name}
-                        </h3>
-                        <span className="type-micro rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-bold uppercase text-emerald-400">
-                          Aktif
-                        </span>
-                      </div>
-                      <p className="type-meta text-[#64748B]">{queue.location}</p>
-                    </div>
-
-                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <div className="info-card">
-                        <dt className="type-micro mb-1 font-bold uppercase text-[#64748B]">Sedang dipanggil</dt>
-                        <dd className="split-number text-3xl text-[#F59E0B]">
-                          {String(queue.currentNumber).padStart(3, '0')}
-                        </dd>
-                      </div>
-                      <div className="info-card">
-                        <dt className="type-micro mb-1 font-bold uppercase text-[#64748B]">Nomor terakhir</dt>
-                        <dd className="split-number text-3xl text-[#F1F5F9]">
-                          {String(queue.lastNumber).padStart(3, '0')}
-                        </dd>
-                      </div>
-                      <div className="info-card">
-                        <dt className="type-micro mb-1 flex items-center gap-1.5 font-bold uppercase text-[#64748B]">
-                          <IconClock className="h-3 w-3" /> Perkiraan tunggu
-                        </dt>
-                        <dd className="split-number text-2xl text-[#F1F5F9]">{eta} menit</dd>
-                      </div>
-                      <div className="info-card">
-                        <dt className="type-micro mb-1 flex items-center gap-1.5 font-bold uppercase text-[#64748B]">
-                          <IconUsers className="h-3 w-3" /> Sisa antrean
-                        </dt>
-                        <dd className="split-number text-2xl text-[#F1F5F9]">{waiting}</dd>
-                      </div>
-                    </dl>
-                  </div>
-
-                  <div className="flex items-center gap-3 lg:flex-col lg:items-end">
-                    <Link
-                      href={`/queue/${queue.id}`}
-                      className="action inline-flex items-center gap-2 rounded-full bg-[#F59E0B] px-6 py-3 text-sm font-bold text-[#0A101E]"
-                      aria-label={`Ambil nomor antrean ${queue.name}`}
-                    >
-                      Ambil Nomor <IconChevron className="h-4 w-4" />
-                    </Link>
-                  </div>
+              <li key={queue.id} className="loket">
+                <div className="loket__id">
+                  <span className="loket__index num">Loket {String(index + 1).padStart(2, '0')}</span>
+                  <h3 className="loket__name">{queue.name}</h3>
+                  <p className="loket__place">{queue.location}</p>
                 </div>
-              </article>
+
+                <dl className="loket__figures">
+                  <div>
+                    <dt>Dipanggil</dt>
+                    <dd className="num">{pad(queue.currentNumber)}</dd>
+                  </div>
+                  <div>
+                    <dt>Terakhir</dt>
+                    <dd className="num">{pad(queue.lastNumber)}</dd>
+                  </div>
+                  <div>
+                    <dt>Menunggu</dt>
+                    <dd className="num">{waiting}</dd>
+                  </div>
+                  <div>
+                    <dt>Tunggu</dt>
+                    <dd className="num">
+                      {eta} <span className="unit">menit</span>
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="loket__action">
+                  <Link
+                    href={`/queue/${queue.id}`}
+                    className="button button--quiet"
+                    aria-label={`Ambil nomor antrean ${queue.name}`}
+                  >
+                    Ambil nomor
+                  </Link>
+                </div>
+              </li>
             );
           })}
-        </div>
-      )}
+        </ol>
+      </section>
+
+      <section className="steps" aria-labelledby="steps-title">
+        <h2 id="steps-title">Dari rumah sampai dipanggil</h2>
+        <ol>
+          <li>Ambil nomor dari loket yang kamu pilih. Nomor tercatat di halaman ini.</li>
+          <li>Sisa antrean dan perkiraan tunggu dihitung dari nomor yang sedang dipanggil.</li>
+          <li>Datang saat posisimu tinggal satu atau dua nomor.</li>
+        </ol>
+      </section>
     </div>
   );
 }

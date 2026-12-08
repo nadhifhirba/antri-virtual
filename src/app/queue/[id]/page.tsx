@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Clock3, Ticket, Users } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { getEstimatedWait, getQueuePosition, progressFromPosition, useQueueStore } from '@/lib/store';
+import Dial from '@/components/dial';
+
+const pad = (value: number) => String(value).padStart(3, '0');
 
 export default function QueuePage() {
   const params = useParams<{ id: string }>();
@@ -49,107 +51,119 @@ export default function QueuePage() {
   const waitingMinutes = useMemo(() => (queue ? getEstimatedWait(queue, ticketNumber) : 0), [queue, ticketNumber]);
   const position = queue && ticketNumber ? getQueuePosition(queue, ticketNumber) : 0;
   const progress = queue ? progressFromPosition(queue, ticketNumber) : 0;
+  const waiting = queue ? Math.max(0, queue.lastNumber - queue.currentNumber) : 0;
+  const nextWait = queue ? waiting * queue.estimatedWait : 0;
+  const dialMinutes = ticketNumber ? waitingMinutes : nextWait;
 
   if (!queue) {
     return (
-      <section className="rounded-[2rem] border border-white/10 bg-zinc-950 p-6 text-center">
-        <h2 className="type-title font-bold">Antrean tidak ditemukan</h2>
-        <p className="type-lede mt-2 text-zinc-400">Tautan ini tidak cocok dengan antrean yang tersimpan di peramban.</p>
-        <Link href="/" className="mt-4 inline-flex items-center gap-2 text-orange-300 transition hover:text-orange-200">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Kembali ke papan antrean
-        </Link>
-      </section>
+      <div className="shell">
+        <section className="page-head" aria-labelledby="queue-title">
+          <h1 id="queue-title" className="page-title">
+            Antrean tidak ditemukan
+          </h1>
+          <p className="lede" style={{ marginTop: 'var(--space-lg)' }}>
+            Tautan ini tidak cocok dengan antrean yang tersimpan di peramban.
+          </p>
+          <p style={{ marginTop: 'var(--space-lg)' }}>
+            <Link href="/" className="link">
+              Kembali ke papan antrean
+            </Link>
+          </p>
+        </section>
+      </div>
     );
   }
 
   return (
-    <section className="space-y-5" aria-labelledby="queue-title">
-      <div className="flex items-center justify-between gap-3">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm text-zinc-400 transition hover:text-white">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Kembali
-        </Link>
-        <span className="type-micro rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 font-semibold uppercase text-orange-200">
-          Ambil nomor
-        </span>
+    <div className="shell">
+      <div className="page-head">
+        <p className="page-head__back">
+          <Link href="/" className="link">
+            Kembali ke papan antrean
+          </Link>
+        </p>
+        <h1 className="page-head__title">{queue.name}</h1>
+        <p className="page-head__where">{queue.location}</p>
       </div>
 
-      <div className="rounded-[2rem] border border-orange-400/20 bg-zinc-950 p-5 shadow-[0_25px_70px_rgba(0,0,0,0.35)] sm:p-6">
-        <span className="type-micro inline-flex rounded-full border border-orange-400/20 bg-orange-500/10 px-3 py-1 font-semibold uppercase text-orange-200">
-          {queue.location}
-        </span>
-        <h2 id="queue-title" className="type-hero mt-4 font-black leading-tight">{queue.name}</h2>
-        <p className="type-lede mt-2 text-zinc-400">
-          Ambil nomor, lihat posisi, dan pantau perkiraan tunggu. Halaman ini memperbarui data setiap kali
-          antrean bergerak.
-        </p>
+      <section className="ticket" aria-labelledby="ticket-title">
+        <h2 id="ticket-title" className="sr-only">
+          Nomor dan posisimu
+        </h2>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-[2rem] border border-white/10 bg-white/5 p-5">
-            <div className="type-meta text-zinc-400">Nomor kamu</div>
-            <div className="split-number mt-2 text-6xl font-black leading-none text-orange-300">
-              {ticketNumber ?? '--'}
-            </div>
-            <p className="type-meta mt-2 text-zinc-400" aria-live="polite">{status}</p>
-          </div>
-          <div className="rounded-[2rem] border border-white/10 bg-white/5 p-5">
-            <div className="type-meta flex items-center gap-2 text-zinc-400">
-              <Users className="h-4 w-4" aria-hidden="true" />
-              Posisi di antrean
-            </div>
-            <div className="split-number mt-2 text-6xl font-black leading-none text-white">
-              {ticketNumber ? position : '--'}
-            </div>
-            <p className="type-meta mt-2 text-zinc-400">
-              {ticketNumber ? `${Math.max(0, position - 1)} orang di depanmu` : 'Ambil nomor untuk melihat posisi'}
-            </p>
-          </div>
+        <div className="dial-wrap">
+          <Dial minutes={dialMinutes} label={`Jam antrean ${queue.name}: ${dialMinutes} menit menuju giliran`} />
+          <p className="hero__caption">
+            Satu putaran 60 menit. Jarum hitam menunjuk sisa tunggu, jarum oranye berjalan tiap
+            detik.
+          </p>
         </div>
 
-        <div className="mt-6 rounded-[2rem] border border-white/10 bg-black/20 p-5">
-          <div className="type-meta flex items-center justify-between gap-3 text-zinc-400">
-            <span id="progress-label">Progres menuju giliranmu</span>
-            <span>{progress}%</span>
-          </div>
-          <div
-            role="progressbar"
-            aria-labelledby="progress-label"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-            className="mt-3 h-3 overflow-hidden rounded-full bg-white/10"
-          >
-            <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-300 transition-all" style={{ width: `${progress}%` }} />
-          </div>
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <dt className="type-micro flex items-center gap-2 uppercase text-zinc-500">
-                <Clock3 className="h-4 w-4 text-orange-300" aria-hidden="true" />
-                Perkiraan tunggu
-              </dt>
-              <dd className="mt-2 text-2xl font-bold text-white">{ticketNumber ? `${waitingMinutes} menit` : '--'}</dd>
+        <div className="ticket__panel">
+          <span className="ticket__label">Nomor kamu</span>
+          <strong className={ticketNumber ? 'ticket__number num' : 'ticket__number ticket__number--empty num'}>
+            {ticketNumber ? pad(ticketNumber) : '---'}
+          </strong>
+          <p className="ticket__status" aria-live="polite">
+            {status}
+          </p>
+
+          <dl className="ticket__figures">
+            <div>
+              <dt>Posisi</dt>
+              <dd className="num">{ticketNumber ? position : '--'}</dd>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <dt className="type-micro flex items-center gap-2 uppercase text-zinc-500">
-                <Ticket className="h-4 w-4 text-orange-300" aria-hidden="true" />
-                Status antrean
-              </dt>
-              <dd className="mt-2 text-2xl font-bold text-white">{queue.currentNumber}/{queue.lastNumber}</dd>
+            <div>
+              <dt>Perkiraan tunggu</dt>
+              <dd className="num">
+                {ticketNumber ? waitingMinutes : '--'} <span className="unit">menit</span>
+              </dd>
             </div>
           </dl>
-        </div>
 
-        <button
-          type="button"
-          onClick={handleTakeNumber}
-          disabled={Boolean(ticketNumber)}
-          className="action mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-4 font-semibold text-black hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-300"
+          <button
+            type="button"
+            onClick={handleTakeNumber}
+            disabled={Boolean(ticketNumber)}
+            className="button ticket__action"
+          >
+            {ticketNumber ? 'Nomor sudah diambil' : 'Ambil nomor sekarang'}
+          </button>
+        </div>
+      </section>
+
+      <div className="progress">
+        <div className="progress__head">
+          <span id="progress-label">Menuju giliranmu</span>
+          <strong>{progress}%</strong>
+        </div>
+        <div
+          role="progressbar"
+          aria-labelledby="progress-label"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          className="progress__track"
         >
-          <Ticket className="h-4 w-4" aria-hidden="true" />
-          {ticketNumber ? 'Nomor sudah diambil' : 'Ambil nomor sekarang'}
-        </button>
+          <div className="progress__fill" style={{ '--progress': progress / 100 } as CSSProperties} />
+        </div>
       </div>
-    </section>
+
+      <dl className="facts">
+        <div>
+          <dt>Sedang dipanggil</dt>
+          <dd className="num">{pad(queue.currentNumber)}</dd>
+        </div>
+        <div>
+          <dt>Nomor terakhir</dt>
+          <dd className="num">{pad(queue.lastNumber)}</dd>
+        </div>
+        <div>
+          <dt>Sisa antrean</dt>
+          <dd className="num">{waiting}</dd>
+        </div>
+      </dl>
+    </div>
   );
 }

@@ -4,25 +4,21 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const items = [
-  { href: '/', label: 'Papan Antrean' },
-  { href: '/create', label: 'Buat Antrean' },
+  { href: '/', label: 'Papan antrean' },
+  { href: '/create', label: 'Buat antrean' },
 ];
 
 export default function SiteNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Navigasi utama" className="flex items-center gap-2">
-      <ul className="flex items-center gap-2">
+    <nav aria-label="Navigasi utama" className="site-nav">
+      <ul>
         {items.map((item) => {
           const active = pathname === item.href;
           return (
             <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`site-nav-link${active ? ' is-active' : ''}`}
-              >
+              <Link href={item.href} aria-current={active ? 'page' : undefined}>
                 {item.label}
               </Link>
             </li>
