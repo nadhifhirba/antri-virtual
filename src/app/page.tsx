@@ -1,158 +1,153 @@
 'use client';
 
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
-import { useQueueStore } from '@/lib/store';
+import { useEffect, useState } from 'react';
+import { useQueueStore, type Queue } from '@/lib/store';
+import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Dial from '@/components/dial';
 
-const pad = (value: number) => String(value).padStart(3, '0');
+const waitingOf = (queue: Queue) => Math.max(0, queue.lastNumber - queue.currentNumber);
+const etaOf = (queue: Queue) => waitingOf(queue) * queue.estimatedWait;
 
 export default function DashboardPage() {
   const queues = useQueueStore((state) => state.queues);
   const activeQueues = queues.filter((queue) => queue.isActive);
-  const served = activeQueues.reduce((total, queue) => total + queue.currentNumber, 0);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [ticket, setTicket] = useState<number | null>(null);
+  const now = useNow();
 
-  const lead = [...activeQueues].sort(
-    (a, b) => (a.lastNumber - a.currentNumber) * a.estimatedWait - (b.lastNumber - b.currentNumber) * b.estimatedWait,
-  )[0];
+  const fastest = [...activeQueues].sort((a, b) => etaOf(a) - etaOf(b))[0];
+  const selected = activeQueues.find((queue) => queue.id === pickedId) ?? fastest;
+  const selectedId = selected?.id;
 
-  const leadWaiting = lead ? Math.max(0, lead.lastNumber - lead.currentNumber) : 0;
-  const leadEta = lead ? leadWaiting * lead.estimatedWait : 0;
-  const leadIndex = lead ? activeQueues.findIndex((queue) => queue.id === lead.id) : -1;
+  useEffect(() => {
+    if (!selectedId) return;
+    const stored = window.localStorage.getItem(`antri-ticket-${selectedId}`);
+    setTicket(stored ? Number(stored) : null);
+  }, [selectedId]);
 
-  if (!lead) {
+  if (!selected) {
     return (
-      <div className="shell">
-        <section className="page-head" aria-labelledby="empty-title">
-          <h1 id="empty-title" className="page-title">
-            Belum ada antrean
-          </h1>
-          <p className="lede" style={{ marginTop: 'var(--space-lg)' }}>
-            Semua loket sedang tutup. Buka satu loket untuk mulai membagikan nomor.
-          </p>
-          <p style={{ marginTop: 'var(--space-xl)' }}>
-            <Link href="/create" className="button">
-              Buat antrean
-            </Link>
-          </p>
-        </section>
+      <div className="band">
+        <div className="shell">
+          <h1 className="band__title">Semua loket tutup</h1>
+          <p className="band__line">Buka satu loket untuk mulai membagikan nomor.</p>
+          <Link href="/create" className="button button--black">
+            Buat antrean
+          </Link>
+        </div>
       </div>
     );
   }
 
+  const waiting = waitingOf(selected);
+  const eta = etaOf(selected);
+
   return (
-    <div className="shell">
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero__grid">
+    <>
+      <section className="band" aria-labelledby="hero-title">
+        <div className="shell grid12 hero">
           <div className="hero__text">
-            <h1 id="hero-title" className="hero__title rise" style={{ '--i': 0 } as CSSProperties}>
-              Antrean {leadEta} menit
-            </h1>
-            <p className="hero__line rise" style={{ '--i': 1 } as CSSProperties}>
-              {lead.name}. {leadWaiting} nomor menunggu.
-            </p>
-            <div className="hero__actions rise" style={{ '--i': 2 } as CSSProperties}>
-              <Link href={`/queue/${lead.id}`} className="button">
-                Ambil nomor
-              </Link>
-              <a href="#loket" className="link">
-                Lihat semua loket
-              </a>
+            <div>
+              <h1 id="hero-title" className="band__title">
+                Antrean {eta} menit
+              </h1>
+              <p className="band__line">
+                {selected.name}. {waiting} nomor di depan, dipanggil sekitar{' '}
+                <span className="num">{callTime(now, eta)}</span>.
+              </p>
+            </div>
+
+            <div>
+              <div className="hero__actions">
+                <Link href={`/queue/${selected.id}`} className="button button--black">
+                  Ambil nomor, {selected.name.split(' ').slice(0, 3).join(' ')}
+                </Link>
+                <a href="#loket" className="link link--onred">
+                  Pilih loket lain
+                </a>
+              </div>
+              <dl className="strip">
+                <div>
+                  <dt>Sedang dilayani</dt>
+                  <dd className="num">{pad(selected.currentNumber)}</dd>
+                </div>
+                <div>
+                  <dt>Nomor terakhir</dt>
+                  <dd className="num">{pad(selected.lastNumber)}</dd>
+                </div>
+                <div>
+                  <dt>Nomor kamu</dt>
+                  <dd className="num">{ticket ? pad(ticket) : '---'}</dd>
+                </div>
+              </dl>
             </div>
           </div>
 
-          <div className="dial-wrap rise" style={{ '--i': 2 } as CSSProperties}>
+          <div className="hero__dial">
             <Dial
-              minutes={leadEta}
-              label={`Jam antrean ${lead.name}: ${leadEta} menit menuju giliran`}
+              minutes={eta}
+              label={`Jam antrean ${selected.name}: ${duration(eta)} sampai nomor terakhir dipanggil`}
             />
-            <dl className="dial-readout">
-              <div>
-                <dt>Loket</dt>
-                <dd className="num">{String(leadIndex + 1).padStart(2, '0')}</dd>
-              </div>
-              <div>
-                <dt>Dipanggil</dt>
-                <dd className="num">{pad(lead.currentNumber)}</dd>
-              </div>
-              <div>
-                <dt>Terakhir</dt>
-                <dd className="num">{pad(lead.lastNumber)}</dd>
-              </div>
-            </dl>
-            <p className="hero__caption">
-              Satu putaran 60 menit. Jarum hitam menunjuk sisa tunggu, jarum oranye berjalan tiap
-              detik.
-            </p>
+            <p className="hero__readout num">{duration(eta)}</p>
           </div>
         </div>
       </section>
 
       <section id="loket" className="board" aria-labelledby="board-title">
-        <div className="board__head">
-          <h2 id="board-title">Loket yang sedang buka</h2>
-          <p>
-            {activeQueues.length} loket, {served} nomor sudah dipanggil.
-          </p>
-        </div>
+        <div className="shell">
+          <div className="board__head">
+            <h2 id="board-title">Loket buka</h2>
+            <p>Pilih satu baris untuk menggerakkan jam di atas.</p>
+          </div>
 
-        <ol className="board__list">
-          {activeQueues.map((queue, index) => {
-            const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
-            const eta = waiting * queue.estimatedWait;
+          <ol className="board__list">
+            {activeQueues.map((queue) => {
+              const queueWaiting = waitingOf(queue);
+              const queueEta = etaOf(queue);
+              const isSelected = queue.id === selected.id;
 
-            return (
-              <li key={queue.id} className="loket">
-                <div className="loket__id">
-                  <span className="loket__index num">Loket {String(index + 1).padStart(2, '0')}</span>
-                  <h3 className="loket__name">{queue.name}</h3>
-                  <p className="loket__place">{queue.location}</p>
-                </div>
-
-                <dl className="loket__figures">
-                  <div>
-                    <dt>Dipanggil</dt>
-                    <dd className="num">{pad(queue.currentNumber)}</dd>
-                  </div>
-                  <div>
-                    <dt>Terakhir</dt>
-                    <dd className="num">{pad(queue.lastNumber)}</dd>
-                  </div>
-                  <div>
-                    <dt>Menunggu</dt>
-                    <dd className="num">{waiting}</dd>
-                  </div>
-                  <div>
-                    <dt>Tunggu</dt>
-                    <dd className="num">
-                      {eta} <span className="unit">menit</span>
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="loket__action">
+              return (
+                <li key={queue.id} className={isSelected ? 'row row--selected grid12' : 'row grid12'}>
+                  <button
+                    type="button"
+                    className="row__select"
+                    aria-pressed={isSelected}
+                    onClick={() => setPickedId(queue.id)}
+                  >
+                    <span className="row__dial">
+                      <Dial minutes={queueEta} label={`${duration(queueEta)}`} mini />
+                    </span>
+                    <span className="row__id">
+                      <span className="row__name">{queue.name}</span>
+                      <span className="row__place">{queue.location}</span>
+                    </span>
+                    <span className="row__fig row__fig--eta">
+                      <span className="row__label">Estimasi</span>
+                      <span className="row__value num">{duration(queueEta)}</span>
+                    </span>
+                    <span className="row__fig">
+                      <span className="row__label">Antrean</span>
+                      <span className="row__value num">{queueWaiting}</span>
+                    </span>
+                    <span className="row__fig">
+                      <span className="row__label">Dilayani</span>
+                      <span className="row__value num">{pad(queue.currentNumber)}</span>
+                    </span>
+                  </button>
                   <Link
                     href={`/queue/${queue.id}`}
-                    className="button button--quiet"
+                    className="button button--red row__take"
                     aria-label={`Ambil nomor antrean ${queue.name}`}
                   >
                     Ambil nomor
                   </Link>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </section>
-
-      <section className="steps" aria-labelledby="steps-title">
-        <h2 id="steps-title">Dari rumah sampai dipanggil</h2>
-        <ol>
-          <li>Ambil nomor dari loket yang kamu pilih. Nomor tercatat di halaman ini.</li>
-          <li>Sisa antrean dan perkiraan tunggu dihitung dari nomor yang sedang dipanggil.</li>
-          <li>Datang saat posisimu tinggal satu atau dua nomor.</li>
-        </ol>
-      </section>
-    </div>
+    </>
   );
 }

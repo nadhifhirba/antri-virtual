@@ -1,64 +1,60 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Barlow_Condensed, JetBrains_Mono } from 'next/font/google';
+import { Overpass, Overpass_Mono } from 'next/font/google';
 import './globals.css';
 import SiteNav from '@/components/site-nav';
 
-const barlow = Barlow_Condensed({
+const overpass = Overpass({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-barlow',
+  weight: ['400', '600', '800'],
+  variable: '--font-overpass',
   display: 'swap',
 });
 
-const jetbrains = JetBrains_Mono({
+const overpassMono = Overpass_Mono({
   subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-jetbrains',
+  weight: ['500', '700'],
+  variable: '--font-overpass-mono',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'Antri Virtual, antrean loket dari rumah',
+  title: 'Peron, antrean loket dari rumah',
   description:
-    'Papan antrean untuk loket layanan Indonesia. Ambil nomor, lihat posisi, dan datang saat jarum jam mendekat.',
+    'Peron menampilkan antrean loket layanan publik sebagai jam stasiun. Ambil nomor dari rumah, datang saat jarum mendekat.',
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#f5f4f0',
+  themeColor: '#d52b1e',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="id" className={`${barlow.variable} ${jetbrains.variable}`}>
+    <html lang="id" className={`${overpass.variable} ${overpassMono.variable}`}>
       <body>
         <a className="skip-link" href="#main">Lewati ke konten utama</a>
-        <div className="page">
-          <header className="site-header">
-            <div className="shell site-header__inner">
-              <Link href="/" className="wordmark" aria-label="Antri Virtual, ke papan antrean">
-                <span className="wordmark__rule" aria-hidden="true" />
-                Antri Virtual
-              </Link>
-              <SiteNav />
-            </div>
-          </header>
-          <main id="main" tabIndex={-1} className="main">
-            {children}
-          </main>
-          <footer className="site-footer">
-            <div className="shell site-footer__inner">
-              <p>
-                Nomor dan loket tersimpan di peramban ini, bukan di server. Memuat ulang halaman
-                mengembalikan daftar loket ke data awal.
-              </p>
-              <span className="site-footer__mark">Antri Virtual</span>
-            </div>
-          </footer>
-        </div>
+        <header className="site-header">
+          <div className="shell site-header__inner">
+            <Link href="/" className="wordmark" aria-label="Peron, ke papan antrean">
+              Per<span className="wordmark__o" aria-hidden="true" />n
+            </Link>
+            <SiteNav />
+          </div>
+        </header>
+        <main id="main" tabIndex={-1} className="main">
+          {children}
+        </main>
+        <footer className="site-footer">
+          <div className="shell">
+            <p>
+              Nomor dan loket tersimpan di peramban ini, bukan di server. Memuat ulang halaman
+              mengembalikan daftar loket ke data awal.
+            </p>
+          </div>
+        </footer>
       </body>
     </html>
   );
