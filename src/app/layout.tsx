@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { Overpass, Overpass_Mono } from 'next/font/google';
 import './globals.css';
-import SiteNav from '@/components/site-nav';
 
 const overpass = Overpass({
   subsets: ['latin'],
-  weight: ['400', '600', '800'],
+  weight: ['400', '800'],
   variable: '--font-overpass',
   display: 'swap',
 });
@@ -22,7 +20,7 @@ const overpassMono = Overpass_Mono({
 export const metadata: Metadata = {
   title: 'Peron, antrean loket dari rumah',
   description:
-    'Peron menampilkan antrean loket layanan publik sebagai jam stasiun. Ambil nomor dari rumah, datang saat jarum mendekat.',
+    'Peron menunjukkan jam panggilan tiap loket layanan publik. Ambil nomor dari rumah, berangkat saat jarum mendekat.',
 };
 
 export const viewport: Viewport = {
@@ -35,26 +33,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="id" className={`${overpass.variable} ${overpassMono.variable}`}>
       <body>
-        <a className="skip-link" href="#main">Lewati ke konten utama</a>
-        <header className="site-header">
-          <div className="shell site-header__inner">
-            <Link href="/" className="wordmark" aria-label="Peron, ke papan antrean">
-              Per<span className="wordmark__o" aria-hidden="true" />n
-            </Link>
-            <SiteNav />
-          </div>
-        </header>
-        <main id="main" tabIndex={-1} className="main">
+        <a className="skip-link" href="#main">
+          Lewati ke konten utama
+        </a>
+        <main id="main" tabIndex={-1}>
           {children}
         </main>
-        <footer className="site-footer">
-          <div className="shell">
-            <p>
-              Nomor dan loket tersimpan di peramban ini, bukan di server. Memuat ulang halaman
-              mengembalikan daftar loket ke data awal.
-            </p>
-          </div>
-        </footer>
       </body>
     </html>
   );

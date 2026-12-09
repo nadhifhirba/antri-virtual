@@ -5,7 +5,8 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { getEstimatedWait, getQueuePosition, useQueueStore } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
-import Dial from '@/components/dial';
+import Masthead from '@/components/masthead';
+import StationClock from '@/components/station-clock';
 
 export default function QueuePage() {
   const params = useParams<{ id: string }>();
@@ -14,6 +15,7 @@ export default function QueuePage() {
   const takeNumber = useQueueStore((state) => state.takeNumber);
   const [ticketNumber, setTicketNumber] = useState<number | null>(null);
   const [released, setReleased] = useState(false);
+  const [stamped, setStamped] = useState(false);
   const now = useNow();
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export default function QueuePage() {
     window.localStorage.setItem(`antri-ticket-${queue.id}`, String(issued));
     setTicketNumber(issued);
     setReleased(false);
+    setStamped(true);
   };
 
   const handleRelease = () => {
@@ -36,19 +39,23 @@ export default function QueuePage() {
     window.localStorage.removeItem(`antri-ticket-${queue.id}`);
     setTicketNumber(null);
     setReleased(true);
+    setStamped(false);
   };
+
+  const links = [{ href: '/', label: 'Papan loket' }];
 
   if (!queue) {
     return (
-      <div className="band">
-        <div className="shell">
-          <h1 className="band__title">Antrean tidak ditemukan</h1>
-          <p className="band__line">Tautan ini tidak cocok dengan antrean yang tersimpan di peramban.</p>
-          <Link href="/" className="button button--black">
+      <section className="station station--empty">
+        <Masthead links={links} />
+        <div className="readout">
+          <h1 className="readout__name">Loket tidak ditemukan.</h1>
+          <p className="readout__line">Tautan ini tidak cocok dengan loket yang tersimpan di peramban ini.</p>
+          <Link href="/" className="btn btn--ink">
             Kembali ke papan
           </Link>
         </div>
-      </div>
+      </section>
     );
   }
 
@@ -57,100 +64,99 @@ export default function QueuePage() {
   const position = ticketNumber ? getQueuePosition(queue, ticketNumber) : 0;
   const ticketEta = ticketNumber ? getEstimatedWait(queue, ticketNumber) : 0;
   const dialMinutes = ticketNumber ? ticketEta : queueEta;
+  const called = ticketNumber !== null && ticketNumber <= queue.currentNumber;
 
-  let status = 'Belum mengambil nomor.';
-  if (released) status = 'Nomor dilepas. Kamu bisa mengambil nomor baru kapan saja.';
+  let status = `${waiting} orang menunggu. Nomor baru dipanggil sekitar ${callTime(now, queueEta)}.`;
+  if (released) status = 'Nomor dilepas. Ambil nomor baru kapan saja.';
   if (ticketNumber) {
-    if (ticketNumber <= queue.currentNumber) status = 'Nomor kamu sudah dipanggil. Menuju loket sekarang.';
+    if (called) status = 'Nomor kamu sudah dipanggil. Menuju loket sekarang.';
     else if (position === 1) status = 'Kamu berikutnya. Berangkat sekarang.';
-    else status = `${position - 1} orang di depanmu.`;
+    else status = `${position - 1} orang di depanmu, ${duration(ticketEta)}.`;
   }
 
   return (
     <>
-      <section className="band" aria-labelledby="queue-title">
-        <div className="shell grid12 hero hero--form">
-          <div className="hero__text">
-            <div>
-              <p className="band__back">
-                <Link href="/" className="link link--onred">
-                  Kembali ke papan
-                </Link>
-              </p>
-              <h1 id="queue-title" className="band__title band__title--name">
-                {queue.name}
-              </h1>
-              <p className="band__line">{queue.location}</p>
-            </div>
+      <section className="station" aria-labelledby="nama-loket">
+        <Masthead links={links} />
 
-            <div className="stub">
-              <p className="stub__label">Nomor kamu</p>
-              <p className={ticketNumber ? 'stub__number num' : 'stub__number stub__number--empty num'}>
-                {ticketNumber ? pad(ticketNumber) : '---'}
-              </p>
-              <p className="stub__status" aria-live="polite">
-                {status}
-              </p>
-              {ticketNumber ? (
-                <dl className="stub__figs">
-                  <div>
-                    <dt>Estimasi</dt>
-                    <dd className="num">{duration(ticketEta)}</dd>
-                  </div>
-                  <div>
-                    <dt>Dipanggil sekitar</dt>
-                    <dd className="num">{callTime(now, ticketEta)}</dd>
-                  </div>
-                </dl>
-              ) : null}
-            </div>
-          </div>
+        <div className="station__clock">
+          <StationClock
+            now={now}
+            marks={[{ id: queue.id, code: '', minutes: dialMinutes, label: queue.name }]}
+            label={`Jam stasiun. Sektor merah: ${duration(dialMinutes)} dari sekarang sampai ${
+              ticketNumber ? 'nomor kamu' : 'nomor baru'
+            } dipanggil.`}
+          />
+        </div>
 
-          <div className="hero__dial">
-            <Dial
-              minutes={dialMinutes}
-              label={`Jam antrean ${queue.name}: ${duration(dialMinutes)} sampai giliran`}
-            />
-            <p className="hero__readout num">{duration(dialMinutes)}</p>
-          </div>
+        <div className="readout">
+          <h1 id="nama-loket" className="readout__name">
+            {queue.name}
+          </h1>
+          <p className="readout__label">{ticketNumber ? 'Nomor kamu' : 'Nomor yang akan kamu terima'}</p>
+          <p
+            className={[
+              'readout__time num',
+              ticketNumber ? '' : 'readout__time--pending',
+              stamped ? 'is-stamped' : '',
+            ].join(' ')}
+          >
+            {ticketNumber ? pad(ticketNumber) : pad(queue.lastNumber + 1)}
+          </p>
+          <p className="readout__line" aria-live="polite">
+            {status}
+            {ticketNumber && !called ? (
+              <>
+                {' '}Dipanggil sekitar <span className="num">{callTime(now, ticketEta)}</span>.
+              </>
+            ) : null}
+          </p>
+
+          {ticketNumber ? (
+            <button type="button" onClick={handleRelease} className="btn btn--line">
+              Lepas nomor {pad(ticketNumber)}
+            </button>
+          ) : (
+            <>
+              <p className="readout__warn">
+                Nomor disimpan di peramban ini. Jangan muat ulang halaman, loket kembali ke data pagi.
+              </p>
+              <button
+                type="button"
+                onClick={handleTakeNumber}
+                className="btn btn--ink"
+                disabled={!queue.isActive}
+              >
+                {queue.isActive ? `Ambil nomor ${pad(queue.lastNumber + 1)}` : 'Loket tutup'}
+              </button>
+            </>
+          )}
         </div>
       </section>
 
-      <section className="sheet" aria-label="Aksi nomor">
-        <div className="shell grid12 sheet__grid">
-          <dl className="facts">
-            <div>
-              <dt>Sedang dilayani</dt>
-              <dd className="num">{pad(queue.currentNumber)}</dd>
-            </div>
-            <div>
-              <dt>Nomor terakhir</dt>
-              <dd className="num">{pad(queue.lastNumber)}</dd>
-            </div>
-            <div>
-              <dt>Antrean</dt>
-              <dd className="num">{waiting}</dd>
-            </div>
-          </dl>
-
-          <div className="take">
-            {ticketNumber ? (
-              <button type="button" onClick={handleRelease} className="button button--outline">
-                Lepas nomor {pad(ticketNumber)}
-              </button>
-            ) : (
-              <>
-                <p className="take__warn">
-                  Nomor tersimpan di peramban ini. Memuat ulang halaman mengembalikan data loket ke
-                  awal.
-                </p>
-                <button type="button" onClick={handleTakeNumber} className="button button--red">
-                  Ambil nomor {pad(queue.lastNumber + 1)}
-                </button>
-              </>
-            )}
+      <section className="board board--figures" aria-label="Keadaan loket">
+        <dl className="figures">
+          <div>
+            <dt>Sedang dilayani</dt>
+            <dd className="num">{pad(queue.currentNumber)}</dd>
           </div>
-        </div>
+          <div>
+            <dt>Nomor terakhir</dt>
+            <dd className="num">{pad(queue.lastNumber)}</dd>
+          </div>
+          <div>
+            <dt>Menunggu</dt>
+            <dd className="num">{waiting}</dd>
+          </div>
+          <div>
+            <dt>Per orang</dt>
+            <dd className="num">
+              {queue.estimatedWait}
+              <span className="figures__unit">mnt</span>
+            </dd>
+          </div>
+        </dl>
+        <p className="board__note">{queue.location}.</p>
       </section>
     </>
   );

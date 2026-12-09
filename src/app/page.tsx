@@ -1,152 +1,126 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQueueStore, type Queue } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
-import Dial from '@/components/dial';
+import Masthead from '@/components/masthead';
+import StationClock from '@/components/station-clock';
 
 const waitingOf = (queue: Queue) => Math.max(0, queue.lastNumber - queue.currentNumber);
 const etaOf = (queue: Queue) => waitingOf(queue) * queue.estimatedWait;
+const codeOf = (index: number) => String(index + 1).padStart(2, '0');
 
-export default function DashboardPage() {
+export default function BoardPage() {
   const queues = useQueueStore((state) => state.queues);
-  const activeQueues = queues.filter((queue) => queue.isActive);
+  const open = queues.filter((queue) => queue.isActive);
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const [ticket, setTicket] = useState<number | null>(null);
   const now = useNow();
 
-  const fastest = [...activeQueues].sort((a, b) => etaOf(a) - etaOf(b))[0];
-  const selected = activeQueues.find((queue) => queue.id === pickedId) ?? fastest;
-  const selectedId = selected?.id;
+  const selected = open.find((queue) => queue.id === pickedId) ?? open[0];
 
-  useEffect(() => {
-    if (!selectedId) return;
-    const stored = window.localStorage.getItem(`antri-ticket-${selectedId}`);
-    setTicket(stored ? Number(stored) : null);
-  }, [selectedId]);
+  const pick = (id: string, fromBoard = false) => {
+    setPickedId(id);
+    if (!fromBoard) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('jam')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+  };
 
   if (!selected) {
     return (
-      <div className="band">
-        <div className="shell">
-          <h1 className="band__title">Semua loket tutup</h1>
-          <p className="band__line">Buka satu loket untuk mulai membagikan nomor.</p>
-          <Link href="/create" className="button button--black">
-            Buat antrean
+      <section className="station station--empty">
+        <Masthead links={[{ href: '/create', label: 'Buka loket' }]} />
+        <div className="readout">
+          <h1 className="readout__name">Semua loket tutup.</h1>
+          <p className="readout__line">Buka satu loket untuk mulai membagikan nomor.</p>
+          <Link href="/create" className="btn btn--ink">
+            Buka loket
           </Link>
         </div>
-      </div>
+      </section>
     );
   }
 
-  const waiting = waitingOf(selected);
+  const selectedIndex = open.findIndex((queue) => queue.id === selected.id);
   const eta = etaOf(selected);
+  const marks = open.map((queue, index) => ({
+    id: queue.id,
+    code: codeOf(index),
+    minutes: etaOf(queue),
+    label: `Loket ${codeOf(index)}, ${queue.name}, dipanggil sekitar ${callTime(now, etaOf(queue))}`,
+  }));
 
   return (
     <>
-      <section className="band" aria-labelledby="hero-title">
-        <div className="shell grid12 hero">
-          <div className="hero__text">
-            <div>
-              <h1 id="hero-title" className="band__title">
-                Antrean {eta} menit
-              </h1>
-              <p className="band__line">
-                {selected.name}. {waiting} nomor di depan, dipanggil sekitar{' '}
-                <span className="num">{callTime(now, eta)}</span>.
-              </p>
-            </div>
+      <section className="station" id="jam" aria-labelledby="loket-terpilih">
+        <Masthead links={[{ href: '/create', label: 'Buka loket' }]} />
 
-            <div>
-              <div className="hero__actions">
-                <Link href={`/queue/${selected.id}`} className="button button--black">
-                  Ambil nomor, {selected.name.split(' ').slice(0, 3).join(' ')}
-                </Link>
-                <a href="#loket" className="link link--onred">
-                  Pilih loket lain
-                </a>
-              </div>
-              <dl className="strip">
-                <div>
-                  <dt>Sedang dilayani</dt>
-                  <dd className="num">{pad(selected.currentNumber)}</dd>
-                </div>
-                <div>
-                  <dt>Nomor terakhir</dt>
-                  <dd className="num">{pad(selected.lastNumber)}</dd>
-                </div>
-                <div>
-                  <dt>Nomor kamu</dt>
-                  <dd className="num">{ticket ? pad(ticket) : '---'}</dd>
-                </div>
-              </dl>
-            </div>
-          </div>
+        <div className="station__clock">
+          <StationClock
+            now={now}
+            marks={marks}
+            selectedId={selected.id}
+            onSelect={(id) => pick(id)}
+            label={`Jam stasiun. Sektor merah: ${duration(eta)} dari sekarang sampai nomor berikutnya ${selected.name} dipanggil.`}
+          />
+        </div>
 
-          <div className="hero__dial">
-            <Dial
-              minutes={eta}
-              label={`Jam antrean ${selected.name}: ${duration(eta)} sampai nomor terakhir dipanggil`}
-            />
-            <p className="hero__readout num">{duration(eta)}</p>
-          </div>
+        <div className="readout">
+          <h1 id="loket-terpilih" className="readout__name">
+            <span className="num">{codeOf(selectedIndex)}</span> {selected.name}
+          </h1>
+          <p className="readout__label">Nomor baru dipanggil sekitar</p>
+          <p className="readout__time num" aria-live="polite">
+            {callTime(now, eta)}
+          </p>
+          <p className="readout__line">
+            {waitingOf(selected)} orang di depan, {duration(eta)}. Sekarang melayani{' '}
+            <span className="num">{pad(selected.currentNumber)}</span>.
+          </p>
+          <Link
+            href={`/queue/${selected.id}`}
+            className="btn btn--ink"
+            aria-label={`Ambil nomor ${pad(selected.lastNumber + 1)} di ${selected.name}`}
+          >
+            Ambil nomor {pad(selected.lastNumber + 1)}
+          </Link>
         </div>
       </section>
 
-      <section id="loket" className="board" aria-labelledby="board-title">
-        <div className="shell">
-          <div className="board__head">
-            <h2 id="board-title">Loket buka</h2>
-            <p>Pilih satu baris untuk menggerakkan jam di atas.</p>
-          </div>
-
-          <ol className="board__list">
-            {activeQueues.map((queue) => {
-              const queueWaiting = waitingOf(queue);
-              const queueEta = etaOf(queue);
-              const isSelected = queue.id === selected.id;
-
-              return (
-                <li key={queue.id} className={isSelected ? 'row row--selected grid12' : 'row grid12'}>
-                  <button
-                    type="button"
-                    className="row__select"
-                    aria-pressed={isSelected}
-                    onClick={() => setPickedId(queue.id)}
-                  >
-                    <span className="row__dial">
-                      <Dial minutes={queueEta} label={`${duration(queueEta)}`} mini />
-                    </span>
-                    <span className="row__id">
-                      <span className="row__name">{queue.name}</span>
-                      <span className="row__place">{queue.location}</span>
-                    </span>
-                    <span className="row__fig row__fig--eta">
-                      <span className="row__label">Estimasi</span>
-                      <span className="row__value num">{duration(queueEta)}</span>
-                    </span>
-                    <span className="row__fig">
-                      <span className="row__label">Antrean</span>
-                      <span className="row__value num">{queueWaiting}</span>
-                    </span>
-                    <span className="row__fig">
-                      <span className="row__label">Dilayani</span>
-                      <span className="row__value num">{pad(queue.currentNumber)}</span>
-                    </span>
-                  </button>
-                  <Link
-                    href={`/queue/${queue.id}`}
-                    className="button button--red row__take"
-                    aria-label={`Ambil nomor antrean ${queue.name}`}
-                  >
-                    Ambil nomor
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+      <section className="board" aria-labelledby="papan-judul">
+        <h2 id="papan-judul" className="board__title">
+          Loket buka, {open.length}
+        </h2>
+        <ol className="board__rows">
+          {open.map((queue, index) => {
+            const queueEta = etaOf(queue);
+            const active = queue.id === selected.id;
+            return (
+              <li key={queue.id}>
+                <button
+                  type="button"
+                  className="row"
+                  aria-pressed={active}
+                  onClick={() => pick(queue.id, true)}
+                >
+                  <span className="row__code num">{codeOf(index)}</span>
+                  <span className="row__name">{queue.name}</span>
+                  <span className="row__place">{queue.location}</span>
+                  <span className="row__wait num">
+                    {callTime(now, queueEta)}
+                    <span className="row__unit">{duration(queueEta)}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="board__note">
+          Data loket tersimpan di peramban ini saja. Muat ulang halaman, papan kembali ke data pagi.{' '}
+          <Link href="/create" className="link">
+            Buka loket baru
+          </Link>
+        </p>
       </section>
     </>
   );
