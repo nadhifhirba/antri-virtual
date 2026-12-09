@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { clockTime, dateLine, useNow } from '@/lib/clock';
+import Wedge from '@/components/wedge';
 
 type MastheadProps = {
   links: { href: string; label: string }[];
@@ -12,8 +13,11 @@ export default function Masthead({ links }: MastheadProps) {
 
   return (
     <header className="masthead">
-      <Link href="/" className="masthead__mark">
-        Peron
+      <Link href="/" className="masthead__mark" aria-label="Peron, papan loket">
+        <span aria-hidden="true">
+          Per
+          <Wedge className="wedge" />n
+        </span>
       </Link>
       <p className="masthead__time">
         <span>{dateLine(now) || 'Memuat tanggal'}</span>

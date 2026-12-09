@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useQueueStore } from '@/lib/store';
 import { callTime, duration, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
-import StationClock from '@/components/station-clock';
+import StationClock, { ClockLegend } from '@/components/station-clock';
+import Time from '@/components/time';
 
 const SAMPLE_QUEUE = 10;
 
@@ -17,15 +18,18 @@ export default function CreateQueuePage() {
   const [estimatedWait, setEstimatedWait] = useState('8');
   const now = useNow();
 
-  const perPerson = Math.min(120, Math.max(0, Number(estimatedWait) || 0));
+  const typed = Number(estimatedWait);
+  const outOfRange = !Number.isInteger(typed) || typed < 1 || typed > 120;
+  const perPerson = Math.min(120, Math.max(0, typed || 0));
   const sampleWait = perPerson * SAMPLE_QUEUE;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (outOfRange) return;
     const id = createQueue({
       name: name.trim(),
       location: location.trim(),
-      estimatedWait: Number(estimatedWait),
+      estimatedWait: typed,
     });
     router.push(`/manage/${id}`);
   };
@@ -42,13 +46,15 @@ export default function CreateQueuePage() {
         />
       </div>
 
+      <ClockLegend>Sektor merah: lama {SAMPLE_QUEUE} orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
+
       <div className="readout">
         <h1 id="buka-judul" className="readout__name">
-          Buka loket
+          Tambah loket
         </h1>
-        <p className="readout__label">Jika {SAMPLE_QUEUE} orang datang sekarang, yang terakhir dipanggil</p>
+        <p className="readout__label">Jika {SAMPLE_QUEUE} orang datang sekarang, yang terakhir dipanggil pukul</p>
         <p className="readout__time num" aria-live="polite">
-          {callTime(now, sampleWait)}
+          <Time value={callTime(now, sampleWait)} />
         </p>
 
         <form onSubmit={handleSubmit} className="form">
@@ -65,9 +71,10 @@ export default function CreateQueuePage() {
           </label>
           <label className="field">
             <span className="field__label">Alamat</span>
-            <input
+            <textarea
               name="location"
               required
+              rows={2}
               autoComplete="off"
               placeholder="Jl. Raya Kebayoran Lama 17, Jakarta Selatan"
               value={location}
@@ -83,13 +90,16 @@ export default function CreateQueuePage() {
               inputMode="numeric"
               min="1"
               max="120"
+              aria-invalid={outOfRange}
               value={estimatedWait}
               onChange={(event) => setEstimatedWait(event.target.value)}
             />
           </label>
-          <p className="readout__warn">Loket tersimpan di peramban ini. Nomor pertama 001.</p>
+          <p className={outOfRange ? 'field__hint field__hint--error' : 'field__hint'} role={outOfRange ? 'alert' : undefined}>
+            {outOfRange ? 'Isi bilangan bulat antara 1 dan 120 menit.' : 'Rata-rata lama satu orang dilayani, 1 sampai 120 menit.'}
+          </p>
           <button type="submit" className="btn btn--ink">
-            Buka loket
+            Simpan loket
           </button>
         </form>
       </div>

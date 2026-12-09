@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { getEstimatedWait, getQueuePosition, useQueueStore } from '@/lib/store';
+import { useEffect, useRef, useState } from 'react';
+import { getQueuePosition, useQueueStore } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
-import StationClock from '@/components/station-clock';
+import NextBoard from '@/components/next-board';
+import StationClock, { ClockLegend } from '@/components/station-clock';
+import Time from '@/components/time';
 
 export default function QueuePage() {
   const params = useParams<{ id: string }>();
@@ -16,6 +18,8 @@ export default function QueuePage() {
   const [ticketNumber, setTicketNumber] = useState<number | null>(null);
   const [released, setReleased] = useState(false);
   const [stamped, setStamped] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const now = useNow();
 
   useEffect(() => {
@@ -23,6 +27,13 @@ export default function QueuePage() {
     const stored = window.localStorage.getItem(`antri-ticket-${queueId}`);
     setTicketNumber(stored ? Number(stored) : null);
   }, [queueId]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (confirmOpen && !dialog.open) dialog.showModal();
+    if (!confirmOpen && dialog.open) dialog.close();
+  }, [confirmOpen]);
 
   const handleTakeNumber = () => {
     if (!queue) return;
@@ -40,6 +51,7 @@ export default function QueuePage() {
     setTicketNumber(null);
     setReleased(true);
     setStamped(false);
+    setConfirmOpen(false);
   };
 
   const links = [{ href: '/', label: 'Papan loket' }];
@@ -50,7 +62,7 @@ export default function QueuePage() {
         <Masthead links={links} />
         <div className="readout">
           <h1 className="readout__name">Loket tidak ditemukan.</h1>
-          <p className="readout__line">Tautan ini tidak cocok dengan loket yang tersimpan di peramban ini.</p>
+          <p className="readout__line">Tautan ini tidak cocok dengan loket mana pun.</p>
           <Link href="/" className="btn btn--ink">
             Kembali ke papan
           </Link>
@@ -62,12 +74,12 @@ export default function QueuePage() {
   const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
   const queueEta = waiting * queue.estimatedWait;
   const position = ticketNumber ? getQueuePosition(queue, ticketNumber) : 0;
-  const ticketEta = ticketNumber ? getEstimatedWait(queue, ticketNumber) : 0;
+  const ticketEta = ticketNumber ? Math.max(0, position - 1) * queue.estimatedWait : 0;
   const dialMinutes = ticketNumber ? ticketEta : queueEta;
   const called = ticketNumber !== null && ticketNumber <= queue.currentNumber;
 
-  let status = `${waiting} orang menunggu. Nomor baru dipanggil sekitar ${callTime(now, queueEta)}.`;
-  if (released) status = 'Nomor dilepas. Ambil nomor baru kapan saja.';
+  let status = `${waiting} orang menunggu. Nomor baru dipanggil sekitar pukul ${callTime(now, queueEta)}.`;
+  if (released) status = 'Antrean dibatalkan. Ambil nomor baru kapan saja.';
   if (ticketNumber) {
     if (called) status = 'Nomor kamu sudah dipanggil. Menuju loket sekarang.';
     else if (position === 1) status = 'Kamu berikutnya. Berangkat sekarang.';
@@ -89,6 +101,10 @@ export default function QueuePage() {
           />
         </div>
 
+        <ClockLegend>
+          Sektor merah: waktu tunggu sampai {ticketNumber ? 'nomor kamu' : 'nomor baru'} dipanggil.
+        </ClockLegend>
+
         <div className="readout">
           <h1 id="nama-loket" className="readout__name">
             {queue.name}
@@ -107,57 +123,51 @@ export default function QueuePage() {
             {status}
             {ticketNumber && !called ? (
               <>
-                {' '}Dipanggil sekitar <span className="num">{callTime(now, ticketEta)}</span>.
+                {' '}Dipanggil sekitar pukul <span className="num"><Time value={callTime(now, ticketEta)} /></span>.
               </>
             ) : null}
           </p>
 
           {ticketNumber ? (
-            <button type="button" onClick={handleRelease} className="btn btn--line">
-              Lepas nomor {pad(ticketNumber)}
+            <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--line">
+              Batalkan antrean {pad(ticketNumber)}
             </button>
           ) : (
-            <>
-              <p className="readout__warn">
-                Nomor disimpan di peramban ini. Jangan muat ulang halaman, loket kembali ke data pagi.
-              </p>
-              <button
-                type="button"
-                onClick={handleTakeNumber}
-                className="btn btn--ink"
-                disabled={!queue.isActive}
-              >
-                {queue.isActive ? `Ambil nomor ${pad(queue.lastNumber + 1)}` : 'Loket tutup'}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={handleTakeNumber}
+              className="btn btn--ink"
+              disabled={!queue.isActive}
+            >
+              {queue.isActive ? `Ambil nomor ${pad(queue.lastNumber + 1)}` : 'Loket tutup'}
+            </button>
           )}
         </div>
       </section>
 
-      <section className="board board--figures" aria-label="Keadaan loket">
-        <dl className="figures">
-          <div>
-            <dt>Sedang dilayani</dt>
-            <dd className="num">{pad(queue.currentNumber)}</dd>
-          </div>
-          <div>
-            <dt>Nomor terakhir</dt>
-            <dd className="num">{pad(queue.lastNumber)}</dd>
-          </div>
-          <div>
-            <dt>Menunggu</dt>
-            <dd className="num">{waiting}</dd>
-          </div>
-          <div>
-            <dt>Per orang</dt>
-            <dd className="num">
-              {queue.estimatedWait}
-              <span className="figures__unit">mnt</span>
-            </dd>
-          </div>
-        </dl>
-        <p className="board__note">{queue.location}.</p>
-      </section>
+      <NextBoard queue={queue} now={now} mine={ticketNumber} />
+
+      <dialog
+        ref={dialogRef}
+        className="dialog"
+        aria-labelledby="batal-judul"
+        onClose={() => setConfirmOpen(false)}
+      >
+        <h2 id="batal-judul" className="dialog__title">
+          Batalkan antrean?
+        </h2>
+        <p className="dialog__body">
+          Nomor {ticketNumber ? pad(ticketNumber) : ''} dilepas dan tempatmu hilang. Kamu bisa ambil nomor baru, di belakang antrean.
+        </p>
+        <div className="dialog__actions">
+          <button type="button" className="btn btn--line-ink" onClick={() => setConfirmOpen(false)} autoFocus>
+            Tetap antre
+          </button>
+          <button type="button" className="btn btn--signal" onClick={handleRelease}>
+            Ya, batalkan
+          </button>
+        </div>
+      </dialog>
     </>
   );
 }

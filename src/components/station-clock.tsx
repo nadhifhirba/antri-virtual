@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import Wedge from '@/components/wedge';
 
 export type ClockMark = {
   id: string;
@@ -43,6 +44,15 @@ function placeMarks(now: Date, marks: ClockMark[]) {
   });
 }
 
+export function ClockLegend({ children }: { children: ReactNode }) {
+  return (
+    <p className="station__legend">
+      <Wedge size={32} />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 export default function StationClock({ now, marks, selectedId, onSelect, label }: StationClockProps) {
   const [sweepDelay, setSweepDelay] = useState<string | null>(null);
 
@@ -78,27 +88,28 @@ export default function StationClock({ now, marks, selectedId, onSelect, label }
           {TICKS.map((i) => {
             const hour = i % 5 === 0;
             return (
-              <rect
+              <polygon
                 key={i}
                 className="clock__tick"
-                x={hour ? CENTER - 14 : CENTER - 5}
-                y={36}
-                width={hour ? 28 : 10}
-                height={hour ? 116 : 40}
+                points={
+                  hour
+                    ? `${CENTER - 20},36 ${CENTER + 20},36 ${CENTER + 7},150 ${CENTER - 7},150`
+                    : `${CENTER - 6},36 ${CENTER + 6},36 ${CENTER + 2},80 ${CENTER - 2},80`
+                }
                 transform={`rotate(${i * 6} ${CENTER} ${CENTER})`}
               />
             );
           })}
         </g>
         <g className="clock__hand clock__hand--hour" aria-hidden="true">
-          <polygon points="474,620 526,620 518,230 482,230" />
+          <polygon points="500,220 532,340 522,620 478,620 468,340" />
         </g>
         <g className="clock__hand clock__hand--minute" aria-hidden="true">
-          <polygon points="480,640 520,640 513,60 487,60" />
+          <polygon points="500,52 524,210 516,640 484,640 476,210" />
         </g>
         <g className="clock__hand clock__hand--second" aria-hidden="true">
-          <rect x="493" y="180" width="14" height="490" />
-          <circle cx={CENTER} cy="180" r="46" />
+          <rect x="494" y="170" width="12" height="520" />
+          <polygon points="500,60 548,190 452,190" />
         </g>
         <circle className="clock__hub" cx={CENTER} cy={CENTER} r="12" aria-hidden="true" />
       </svg>

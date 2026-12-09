@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueueStore } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
-import StationClock from '@/components/station-clock';
+import NextBoard from '@/components/next-board';
+import StationClock, { ClockLegend } from '@/components/station-clock';
+import Time from '@/components/time';
 
 export default function ManageQueuePage() {
   const params = useParams<{ id: string }>();
@@ -34,7 +36,7 @@ export default function ManageQueuePage() {
         <Masthead links={[{ href: '/', label: 'Papan loket' }]} />
         <div className="readout">
           <h1 className="readout__name">Loket tidak ditemukan.</h1>
-          <p className="readout__line">Tautan ini tidak cocok dengan loket yang tersimpan di peramban ini.</p>
+          <p className="readout__line">Tautan ini tidak cocok dengan loket mana pun.</p>
           <Link href="/" className="btn btn--ink">
             Kembali ke papan
           </Link>
@@ -67,7 +69,7 @@ export default function ManageQueuePage() {
   const handleReset = () => {
     resetQueue(queue.id);
     setConfirmOpen(false);
-    announce('Antrean kembali ke awal. Nomor berikutnya 001.');
+    announce('Antrean kembali ke awal.');
   };
 
   return (
@@ -88,6 +90,8 @@ export default function ManageQueuePage() {
           />
         </div>
 
+        <ClockLegend>Sektor merah: sisa waktu sampai semua nomor yang sudah diambil selesai dilayani.</ClockLegend>
+
         <div className="readout">
           <h1 id="nama-loket" className="readout__name">
             {queue.name}
@@ -98,58 +102,34 @@ export default function ManageQueuePage() {
           </p>
           <p className="readout__line" role="status" aria-live="polite">
             {flash ||
-              (empty
-                ? 'Tidak ada yang menunggu.'
-                : `${waiting} menunggu. Antrean habis sekitar ${callTime(now, eta)}.`)}
+              (empty ? (
+                'Tidak ada yang menunggu.'
+              ) : (
+                <>
+                  {waiting} menunggu. Antrean habis sekitar pukul{' '}
+                  <span className="num">
+                    <Time value={callTime(now, eta)} />
+                  </span>
+                  .
+                </>
+              ))}
           </p>
           <div className="actions">
             <button type="button" onClick={handleNext} className="btn btn--ink" disabled={empty}>
               {empty ? 'Antrean kosong' : `Panggil ${pad(queue.currentNumber + 1)}`}
             </button>
             <button type="button" onClick={handleSkip} className="btn btn--line" disabled={empty}>
-              Lewati satu
-            </button>
-            <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--quiet">
-              Reset antrean
+              {empty ? 'Lewati' : `Lewati ${pad(queue.currentNumber + 1)}`}
             </button>
           </div>
         </div>
       </section>
 
-      <section className="board board--figures" aria-label="Keadaan loket">
-        <dl className="figures">
-          <div>
-            <dt>Nomor terakhir</dt>
-            <dd className="num">{pad(queue.lastNumber)}</dd>
-          </div>
-          <div>
-            <dt>Menunggu</dt>
-            <dd className="num">{waiting}</dd>
-          </div>
-          <div>
-            <dt>Per orang</dt>
-            <dd className="num">
-              {queue.estimatedWait}
-              <span className="figures__unit">mnt</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Sisa waktu</dt>
-            <dd className="num">
-              {Math.floor(eta / 60)}
-              <span className="figures__unit">jam</span>
-              {eta % 60 > 0 ? (
-                <>
-                  {' '}
-                  {eta % 60}
-                  <span className="figures__unit">mnt</span>
-                </>
-              ) : null}
-            </dd>
-          </div>
-        </dl>
-        <p className="board__note">{queue.location}. Layar petugas.</p>
-      </section>
+      <NextBoard queue={queue} now={now} showServing={false}>
+        <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--quiet">
+          Reset antrean
+        </button>
+      </NextBoard>
 
       <dialog
         ref={dialogRef}
@@ -161,7 +141,7 @@ export default function ManageQueuePage() {
           Reset antrean?
         </h2>
         <p className="dialog__body">
-          Semua nomor yang sudah dibagikan hilang. Nomor berikutnya mulai lagi dari 001.
+          Semua nomor yang sudah dibagikan hilang. Penomoran mulai lagi dari awal.
         </p>
         <div className="dialog__actions">
           <button type="button" className="btn btn--line-ink" onClick={() => setConfirmOpen(false)} autoFocus>

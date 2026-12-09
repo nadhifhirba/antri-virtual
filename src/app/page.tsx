@@ -5,11 +5,14 @@ import { useState } from 'react';
 import { useQueueStore, type Queue } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
-import StationClock from '@/components/station-clock';
+import StationClock, { ClockLegend } from '@/components/station-clock';
+import Time from '@/components/time';
 
 const waitingOf = (queue: Queue) => Math.max(0, queue.lastNumber - queue.currentNumber);
 const etaOf = (queue: Queue) => waitingOf(queue) * queue.estimatedWait;
 const codeOf = (index: number) => String(index + 1).padStart(2, '0');
+
+const LINKS = [{ href: '/create', label: 'Tambah loket' }];
 
 export default function BoardPage() {
   const queues = useQueueStore((state) => state.queues);
@@ -29,12 +32,12 @@ export default function BoardPage() {
   if (!selected) {
     return (
       <section className="station station--empty">
-        <Masthead links={[{ href: '/create', label: 'Buka loket' }]} />
+        <Masthead links={LINKS} />
         <div className="readout">
           <h1 className="readout__name">Semua loket tutup.</h1>
-          <p className="readout__line">Buka satu loket untuk mulai membagikan nomor.</p>
+          <p className="readout__line">Tambah satu loket untuk mulai membagikan nomor.</p>
           <Link href="/create" className="btn btn--ink">
-            Buka loket
+            Tambah loket
           </Link>
         </div>
       </section>
@@ -53,7 +56,7 @@ export default function BoardPage() {
   return (
     <>
       <section className="station" id="jam" aria-labelledby="loket-terpilih">
-        <Masthead links={[{ href: '/create', label: 'Buka loket' }]} />
+        <Masthead links={LINKS} />
 
         <div className="station__clock">
           <StationClock
@@ -65,13 +68,15 @@ export default function BoardPage() {
           />
         </div>
 
+        <ClockLegend>Sektor merah: waktu tunggu sampai nomor baru dipanggil. Angka di jam: loket.</ClockLegend>
+
         <div className="readout">
           <h1 id="loket-terpilih" className="readout__name">
             <span className="num">{codeOf(selectedIndex)}</span> {selected.name}
           </h1>
-          <p className="readout__label">Nomor baru dipanggil sekitar</p>
+          <p className="readout__label">Nomor baru dipanggil pukul</p>
           <p className="readout__time num" aria-live="polite">
-            {callTime(now, eta)}
+            <Time value={callTime(now, eta)} />
           </p>
           <p className="readout__line">
             {waitingOf(selected)} orang di depan, {duration(eta)}. Sekarang melayani{' '}
@@ -89,7 +94,7 @@ export default function BoardPage() {
 
       <section className="board" aria-labelledby="papan-judul">
         <h2 id="papan-judul" className="board__title">
-          Loket buka, {open.length}
+          {open.length} loket buka. Pilih satu untuk melihat jamnya.
         </h2>
         <ol className="board__rows">
           {open.map((queue, index) => {
@@ -107,7 +112,7 @@ export default function BoardPage() {
                   <span className="row__name">{queue.name}</span>
                   <span className="row__place">{queue.location}</span>
                   <span className="row__wait num">
-                    {callTime(now, queueEta)}
+                    <Time value={callTime(now, queueEta)} />
                     <span className="row__unit">{duration(queueEta)}</span>
                   </span>
                 </button>
@@ -115,12 +120,6 @@ export default function BoardPage() {
             );
           })}
         </ol>
-        <p className="board__note">
-          Data loket tersimpan di peramban ini saja. Muat ulang halaman, papan kembali ke data pagi.{' '}
-          <Link href="/create" className="link">
-            Buka loket baru
-          </Link>
-        </p>
       </section>
     </>
   );
