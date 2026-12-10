@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueueStore } from '@/lib/store';
@@ -10,22 +11,40 @@ import Time from '@/components/time';
 
 const SAMPLE_QUEUE = 10;
 
+function minutesError(raw: string) {
+  const text = raw.trim();
+  if (text === '') return 'Isi menit per orang, misalnya 8.';
+  const value = Number(text);
+  if (!Number.isFinite(value)) return 'Tulis angka saja, tanpa huruf.';
+  if (!Number.isInteger(value)) return 'Pakai bilangan bulat, tanpa koma.';
+  if (value === 0) return 'Nol tidak masuk akal. Isi 1 sampai 120 menit.';
+  if (value < 0) return 'Tidak boleh negatif. Isi 1 sampai 120 menit.';
+  if (value > 120) return 'Terlalu besar. Satu orang paling lama 120 menit.';
+  return '';
+}
+
 export default function CreateQueuePage() {
   const router = useRouter();
   const createQueue = useQueueStore((state) => state.createQueue);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
   const [estimatedWait, setEstimatedWait] = useState('8');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const now = useNow();
 
+  const touch = (field: string) => setTouched((state) => ({ ...state, [field]: true }));
+  const nameError = name.trim() === '' ? 'Isi nama antrean, misalnya Kelurahan Kebayoran Lama.' : '';
+  const locationError = location.trim() === '' ? 'Isi alamat supaya pengunjung tahu ke mana.' : '';
+  const waitError = minutesError(estimatedWait);
+  const blocker = nameError || locationError || waitError;
+
   const typed = Number(estimatedWait);
-  const outOfRange = !Number.isInteger(typed) || typed < 1 || typed > 120;
-  const perPerson = Math.min(120, Math.max(0, typed || 0));
+  const perPerson = waitError ? 0 : typed;
   const sampleWait = perPerson * SAMPLE_QUEUE;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (outOfRange) return;
+    if (blocker) return;
     const id = createQueue({
       name: name.trim(),
       location: location.trim(),
@@ -36,71 +55,108 @@ export default function CreateQueuePage() {
 
   return (
     <section className="station station--form" aria-labelledby="buka-judul">
-      <Masthead links={[{ href: '/', label: 'Papan loket' }]} />
+      <Masthead links={[{ href: '/', label: 'Papan antrean' }]} />
 
       <div className="station__clock">
         <StationClock
           now={now}
           marks={[{ id: 'contoh', code: '', minutes: sampleWait, label: 'Contoh' }]}
-          label={`Contoh: ${SAMPLE_QUEUE} orang menunggu, ${perPerson} menit per orang, sektor merah ${duration(sampleWait)}.`}
+          label={`Contoh: ${SAMPLE_QUEUE} orang menunggu, ${perPerson} menit per orang, sektor muda ${duration(sampleWait)}.`}
         />
       </div>
 
-      <ClockLegend>Sektor merah: lama {SAMPLE_QUEUE} orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
+      <ClockLegend>Sektor merah muda di jam: lama {SAMPLE_QUEUE}&nbsp;orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
 
       <div className="readout">
         <h1 id="buka-judul" className="readout__name">
-          Tambah loket
+          Tambah antrean
         </h1>
-        <p className="readout__label">Jika {SAMPLE_QUEUE} orang datang sekarang, yang terakhir dipanggil pukul</p>
+        <p className="readout__label">Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul</p>
         <p className="readout__time num" aria-live="polite">
-          <Time value={callTime(now, sampleWait)} />
+          {waitError ? '--.--' : <Time value={callTime(now, sampleWait)} />}
         </p>
 
-        <form onSubmit={handleSubmit} className="form">
-          <label className="field">
-            <span className="field__label">Nama loket</span>
+        <form onSubmit={handleSubmit} className="form" noValidate>
+          <div className="field">
+            <label className="field__label" htmlFor="f-name">
+              Nama antrean
+            </label>
             <input
+              id="f-name"
               name="name"
-              required
               autoComplete="off"
               placeholder="Kantor Kelurahan Kebayoran Lama"
+              aria-invalid={touched.name && Boolean(nameError)}
+              aria-describedby={touched.name && nameError ? 'e-name' : undefined}
               value={name}
               onChange={(event) => setName(event.target.value)}
+              onBlur={() => touch('name')}
             />
-          </label>
-          <label className="field">
-            <span className="field__label">Alamat</span>
+            {touched.name && nameError ? (
+              <p id="e-name" className="field__error" role="alert">
+                {nameError}
+              </p>
+            ) : null}
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="f-loc">
+              Alamat
+            </label>
             <textarea
+              id="f-loc"
               name="location"
-              required
               rows={2}
               autoComplete="off"
               placeholder="Jl. Raya Kebayoran Lama 17, Jakarta Selatan"
+              aria-invalid={touched.location && Boolean(locationError)}
+              aria-describedby={touched.location && locationError ? 'e-loc' : undefined}
               value={location}
               onChange={(event) => setLocation(event.target.value)}
+              onBlur={() => touch('location')}
             />
-          </label>
-          <label className="field field--short">
-            <span className="field__label">Menit per orang</span>
-            <input
-              name="estimatedWait"
-              required
-              type="number"
-              inputMode="numeric"
-              min="1"
-              max="120"
-              aria-invalid={outOfRange}
-              value={estimatedWait}
-              onChange={(event) => setEstimatedWait(event.target.value)}
-            />
-          </label>
-          <p className={outOfRange ? 'field__hint field__hint--error' : 'field__hint'} role={outOfRange ? 'alert' : undefined}>
-            {outOfRange ? 'Isi bilangan bulat antara 1 dan 120 menit.' : 'Rata-rata lama satu orang dilayani, 1 sampai 120 menit.'}
+            {touched.location && locationError ? (
+              <p id="e-loc" className="field__error" role="alert">
+                {locationError}
+              </p>
+            ) : null}
+          </div>
+          <div className="field field--short">
+            <label className="field__label" htmlFor="f-wait">
+              Menit per orang
+            </label>
+            <div className="field__unit">
+              <input
+                id="f-wait"
+                name="estimatedWait"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                aria-invalid={Boolean(waitError)}
+                aria-describedby={waitError ? 'e-wait' : 'h-wait'}
+                value={estimatedWait}
+                onChange={(event) => setEstimatedWait(event.target.value)}
+              />
+              <span aria-hidden="true">menit</span>
+            </div>
+          </div>
+          {waitError ? (
+            <p id="e-wait" className="field__error" role="alert">
+              {waitError}
+            </p>
+          ) : (
+            <p id="h-wait" className="field__hint">
+              Rata-rata lama satu orang dilayani, 1 sampai 120&nbsp;menit.
+            </p>
+          )}
+          <p id="why-off" className="field__hint">
+            {blocker ? `Belum bisa disimpan: ${blocker.charAt(0).toLowerCase()}${blocker.slice(1)}` : 'Siap disimpan.'}
           </p>
-          <button type="submit" className="btn btn--ink">
-            Simpan loket
+          <button type="submit" className="btn btn--ink" disabled={Boolean(blocker)} aria-describedby="why-off">
+            Simpan antrean
           </button>
+          <Link href="/" className="btn btn--line">
+            Batal
+          </Link>
         </form>
       </div>
     </section>

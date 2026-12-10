@@ -1,8 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { clockTime, dateLine, useNow } from '@/lib/clock';
-import Wedge from '@/components/wedge';
+import { clockTime, dateLine, useNow, useOnline } from '@/lib/clock';
 
 type MastheadProps = {
   links: { href: string; label: string }[];
@@ -10,18 +9,16 @@ type MastheadProps = {
 
 export default function Masthead({ links }: MastheadProps) {
   const now = useNow(15000);
+  const online = useOnline();
 
   return (
     <header className="masthead">
-      <Link href="/" className="masthead__mark" aria-label="Peron, papan loket">
-        <span aria-hidden="true">
-          Per
-          <Wedge className="wedge" />n
-        </span>
+      <Link href="/" className="masthead__mark" aria-label="Peron, papan antrean">
+        Peron
       </Link>
       <p className="masthead__time">
         <span>{dateLine(now) || 'Memuat tanggal'}</span>
-        <span className="num">{clockTime(now)} WIB</span>
+        <span className="num">{clockTime(now)}&nbsp;WIB</span>
       </p>
       <nav aria-label="Halaman" className="masthead__links">
         {links.map((link) => (
@@ -30,6 +27,11 @@ export default function Masthead({ links }: MastheadProps) {
           </Link>
         ))}
       </nav>
+      {online ? null : (
+        <p className="masthead__offline" role="status">
+          Tidak ada koneksi. Jam dan nomor di layar ini bisa sudah lama.
+        </p>
+      )}
     </header>
   );
 }

@@ -10,9 +10,9 @@ import Time from '@/components/time';
 
 const waitingOf = (queue: Queue) => Math.max(0, queue.lastNumber - queue.currentNumber);
 const etaOf = (queue: Queue) => waitingOf(queue) * queue.estimatedWait;
-const codeOf = (index: number) => String(index + 1).padStart(2, '0');
+const codeOf = (index: number) => String.fromCharCode(65 + index);
 
-const LINKS = [{ href: '/create', label: 'Tambah loket' }];
+const LINKS = [{ href: '/create', label: 'Tambah antrean' }];
 
 export default function BoardPage() {
   const queues = useQueueStore((state) => state.queues);
@@ -34,10 +34,10 @@ export default function BoardPage() {
       <section className="station station--empty">
         <Masthead links={LINKS} />
         <div className="readout">
-          <h1 className="readout__name">Semua loket tutup.</h1>
-          <p className="readout__line">Tambah satu loket untuk mulai membagikan nomor.</p>
+          <h1 className="readout__name">Semua antrean tutup.</h1>
+          <p className="readout__line">Tambah satu antrean untuk mulai membagikan nomor.</p>
           <Link href="/create" className="btn btn--ink">
-            Tambah loket
+            Tambah antrean
           </Link>
         </div>
       </section>
@@ -50,8 +50,9 @@ export default function BoardPage() {
     id: queue.id,
     code: codeOf(index),
     minutes: etaOf(queue),
-    label: `Loket ${codeOf(index)}, ${queue.name}, dipanggil sekitar ${callTime(now, etaOf(queue))}`,
+    label: `Antrean ${codeOf(index)}, ${queue.name}, giliranmu sekitar pukul ${callTime(now, etaOf(queue))}`,
   }));
+  const nextNumber = pad(selected.lastNumber + 1);
 
   return (
     <>
@@ -68,36 +69,76 @@ export default function BoardPage() {
           />
         </div>
 
-        <ClockLegend>Sektor merah: waktu tunggu sampai nomor baru dipanggil. Angka di jam: loket.</ClockLegend>
+        <div className="chips" role="group" aria-label="Pilih antrean">
+          {marks.map((mark) => (
+            <button
+              key={mark.id}
+              type="button"
+              className="chip"
+              aria-pressed={mark.id === selected.id}
+              aria-label={mark.label}
+              onClick={() => pick(mark.id)}
+            >
+              {mark.code}
+            </button>
+          ))}
+        </div>
+
+        <ClockLegend>
+          Sektor merah muda di jam: waktu tunggu sampai giliran. Lebih dari 60 menit? Baca pukulnya di angka besar.
+        </ClockLegend>
 
         <div className="readout">
           <h1 id="loket-terpilih" className="readout__name">
-            <span className="num">{codeOf(selectedIndex)}</span> {selected.name}
+            <span className="tag">{codeOf(selectedIndex)}</span> {selected.name}
           </h1>
-          <p className="readout__label">Nomor baru dipanggil pukul</p>
+          <p className="readout__label">Giliranmu sekitar pukul</p>
           <p className="readout__time num" aria-live="polite">
             <Time value={callTime(now, eta)} />
           </p>
           <p className="readout__line">
-            {waitingOf(selected)} orang di depan, {duration(eta)}. Sekarang melayani{' '}
-            <span className="num">{pad(selected.currentNumber)}</span>.
+            {waitingOf(selected) === 0 ? (
+              'Tidak ada yang menunggu. '
+            ) : (
+              <>
+                {waitingOf(selected)}&nbsp;orang di&nbsp;depan, {duration(eta)}.{' '}
+              </>
+            )}
+            Sedang dilayani&nbsp;<span className="num">{pad(selected.currentNumber)}</span>.
           </p>
           <Link
             href={`/queue/${selected.id}`}
             className="btn btn--ink"
-            aria-label={`Ambil nomor ${pad(selected.lastNumber + 1)} di ${selected.name}`}
+            aria-label={`Ambil nomor ${nextNumber} di ${selected.name}`}
           >
-            Ambil nomor {pad(selected.lastNumber + 1)}
+            Ambil nomor&nbsp;{nextNumber}
           </Link>
         </div>
       </section>
 
       <section className="board" aria-labelledby="papan-judul">
         <h2 id="papan-judul" className="board__title">
-          {open.length} loket buka. Pilih satu untuk melihat jamnya.
+          {open.length} antrean buka. Pilih satu untuk melihat jamnya.
         </h2>
         <ol className="board__rows">
-          {open.map((queue, index) => {
+          {queues.map((queue) => {
+            if (!queue.isActive) {
+              return (
+                <li key={queue.id}>
+                  <div className="row row--closed">
+                    <span className="row__code tag tag--off" aria-hidden="true">
+                      &ndash;
+                    </span>
+                    <span className="row__name">{queue.name}</span>
+                    <span className="row__place">{queue.location}</span>
+                    <span className="row__wait">
+                      <span className="row__unit">Tutup. Buka lagi besok pukul 08.00</span>
+                    </span>
+                  </div>
+                </li>
+              );
+            }
+            const index = open.findIndex((item) => item.id === queue.id);
             const queueEta = etaOf(queue);
             const active = queue.id === selected.id;
             return (
@@ -108,12 +149,17 @@ export default function BoardPage() {
                   aria-pressed={active}
                   onClick={() => pick(queue.id, true)}
                 >
-                  <span className="row__code num">{codeOf(index)}</span>
+                  <span className="row__code tag">{codeOf(index)}</span>
                   <span className="row__name">{queue.name}</span>
                   <span className="row__place">{queue.location}</span>
                   <span className="row__wait num">
-                    <Time value={callTime(now, queueEta)} />
+                    <span className="row__time">
+                      <Time value={callTime(now, queueEta)} />
+                    </span>
                     <span className="row__unit">{duration(queueEta)}</span>
+                    <span className="row__state">
+                      {active ? 'Dipilih' : 'Pilih'}
+                    </span>
                   </span>
                 </button>
               </li>

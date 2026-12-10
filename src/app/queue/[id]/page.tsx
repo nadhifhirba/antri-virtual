@@ -15,6 +15,7 @@ export default function QueuePage() {
   const queueId = params?.id;
   const queue = useQueueStore((state) => state.queues.find((item) => item.id === queueId));
   const takeNumber = useQueueStore((state) => state.takeNumber);
+  const restoreTicket = useQueueStore((state) => state.restoreTicket);
   const [ticketNumber, setTicketNumber] = useState<number | null>(null);
   const [released, setReleased] = useState(false);
   const [stamped, setStamped] = useState(false);
@@ -25,8 +26,10 @@ export default function QueuePage() {
   useEffect(() => {
     if (!queueId) return;
     const stored = window.localStorage.getItem(`antri-ticket-${queueId}`);
-    setTicketNumber(stored ? Number(stored) : null);
-  }, [queueId]);
+    const ticket = stored ? Number(stored) : null;
+    setTicketNumber(ticket);
+    if (ticket) restoreTicket(queueId, ticket);
+  }, [queueId, restoreTicket]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -54,15 +57,15 @@ export default function QueuePage() {
     setConfirmOpen(false);
   };
 
-  const links = [{ href: '/', label: 'Papan loket' }];
+  const links = [{ href: '/', label: 'Papan antrean' }];
 
   if (!queue) {
     return (
       <section className="station station--empty">
         <Masthead links={links} />
         <div className="readout">
-          <h1 className="readout__name">Loket tidak ditemukan.</h1>
-          <p className="readout__line">Tautan ini tidak cocok dengan loket mana pun.</p>
+          <h1 className="readout__name">Antrean tidak ditemukan.</h1>
+          <p className="readout__line">Tautan ini tidak cocok dengan antrean mana pun.</p>
           <Link href="/" className="btn btn--ink">
             Kembali ke papan
           </Link>
@@ -78,13 +81,20 @@ export default function QueuePage() {
   const dialMinutes = ticketNumber ? ticketEta : queueEta;
   const called = ticketNumber !== null && ticketNumber <= queue.currentNumber;
 
-  let status = `${waiting} orang menunggu. Nomor baru dipanggil sekitar pukul ${callTime(now, queueEta)}.`;
+  const nbsp = (text: string) => text.replace(/ ([^ ]+)$/, '\u00a0$1');
+  let status = !queue.isActive
+    ? 'Antrean ini tutup. Nomor baru dibagikan lagi saat antrean dibuka.'
+    : waiting === 0
+      ? 'Tidak ada yang menunggu. Kalau kamu ambil nomor sekarang, kamu langsung berikutnya.'
+      : `${waiting}\u00a0orang menunggu. Kalau kamu ambil nomor sekarang, giliranmu sekitar pukul ${callTime(now, queueEta)}.`;
   if (released) status = 'Antrean dibatalkan. Ambil nomor baru kapan saja.';
   if (ticketNumber) {
     if (called) status = 'Nomor kamu sudah dipanggil. Menuju loket sekarang.';
     else if (position === 1) status = 'Kamu berikutnya. Berangkat sekarang.';
-    else status = `${position - 1} orang di depanmu, ${duration(ticketEta)}.`;
+    else if (position === 2) status = 'Hampir giliranmu: satu orang di depanmu. Mulai berangkat.';
+    else status = `${position - 1}\u00a0orang di\u00a0depanmu, ${duration(ticketEta)}.`;
   }
+  status = nbsp(status);
 
   return (
     <>
@@ -95,21 +105,21 @@ export default function QueuePage() {
           <StationClock
             now={now}
             marks={[{ id: queue.id, code: '', minutes: dialMinutes, label: queue.name }]}
-            label={`Jam stasiun. Sektor merah: ${duration(dialMinutes)} dari sekarang sampai ${
+            label={`Jam stasiun. Sektor merah muda: ${duration(dialMinutes)} dari sekarang sampai ${
               ticketNumber ? 'nomor kamu' : 'nomor baru'
             } dipanggil.`}
           />
         </div>
 
         <ClockLegend>
-          Sektor merah: waktu tunggu sampai {ticketNumber ? 'nomor kamu' : 'nomor baru'} dipanggil.
+          Sektor merah muda di jam: waktu tunggu sampai {ticketNumber ? 'nomor kamu' : 'nomor baru'} dipanggil.
         </ClockLegend>
 
         <div className="readout">
           <h1 id="nama-loket" className="readout__name">
             {queue.name}
           </h1>
-          <p className="readout__label">{ticketNumber ? 'Nomor kamu' : 'Nomor yang akan kamu terima'}</p>
+          <p className="readout__label">{ticketNumber ? 'Nomor kamu' : 'Nomor yang kamu terima'}</p>
           <p
             className={[
               'readout__time num',
@@ -123,14 +133,14 @@ export default function QueuePage() {
             {status}
             {ticketNumber && !called ? (
               <>
-                {' '}Dipanggil sekitar pukul <span className="num"><Time value={callTime(now, ticketEta)} /></span>.
+                {' '}Dipanggil sekitar pukul&nbsp;<span className="num"><Time value={callTime(now, ticketEta)} /></span>.
               </>
             ) : null}
           </p>
 
           {ticketNumber ? (
-            <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--line">
-              Batalkan antrean {pad(ticketNumber)}
+            <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--quiet">
+              Batalkan nomor&nbsp;{pad(ticketNumber)}
             </button>
           ) : (
             <button
@@ -139,7 +149,7 @@ export default function QueuePage() {
               className="btn btn--ink"
               disabled={!queue.isActive}
             >
-              {queue.isActive ? `Ambil nomor ${pad(queue.lastNumber + 1)}` : 'Loket tutup'}
+              {queue.isActive ? `Ambil nomor\u00a0${pad(queue.lastNumber + 1)}` : 'Antrean tutup'}
             </button>
           )}
         </div>
@@ -154,10 +164,10 @@ export default function QueuePage() {
         onClose={() => setConfirmOpen(false)}
       >
         <h2 id="batal-judul" className="dialog__title">
-          Batalkan antrean?
+          Batalkan nomor?
         </h2>
         <p className="dialog__body">
-          Nomor {ticketNumber ? pad(ticketNumber) : ''} dilepas dan tempatmu hilang. Kamu bisa ambil nomor baru, di belakang antrean.
+          Nomor&nbsp;{ticketNumber ? pad(ticketNumber) : ''} dilepas dan tempatmu hilang. Kamu bisa ambil nomor baru, di belakang antrean.
         </p>
         <div className="dialog__actions">
           <button type="button" className="btn btn--line-ink" onClick={() => setConfirmOpen(false)} autoFocus>

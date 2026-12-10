@@ -5,9 +5,26 @@ export const pad = (value: number) => String(value).padStart(3, '0');
 export function duration(minutes: number) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (hours === 0) return `${rest} mnt`;
-  if (rest === 0) return `${hours} jam`;
-  return `${hours} jam ${rest} mnt`;
+  if (hours === 0) return `${rest}\u00a0menit`;
+  if (rest === 0) return `${hours}\u00a0jam`;
+  return `${hours}\u00a0jam ${rest}\u00a0menit`;
+}
+
+export function useOnline() {
+  const [online, setOnline] = useState(true);
+
+  useEffect(() => {
+    const sync = () => setOnline(window.navigator.onLine);
+    sync();
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+
+  return online;
 }
 
 export function useNow(intervalMs = 1000) {

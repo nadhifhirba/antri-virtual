@@ -47,7 +47,7 @@ function placeMarks(now: Date, marks: ClockMark[]) {
 export function ClockLegend({ children }: { children: ReactNode }) {
   return (
     <p className="station__legend">
-      <Wedge size={32} />
+      <Wedge size={44} />
       <span>{children}</span>
     </p>
   );
@@ -78,6 +78,7 @@ export default function StationClock({ now, marks, selectedId, onSelect, label }
       <svg viewBox="0 0 1000 1000" role="img" aria-label={label} className="clock__svg">
         <circle className="clock__face" cx={CENTER} cy={CENTER} r="492" />
         <circle
+          key={selected?.id ?? 'none'}
           className="clock__sector"
           cx={CENTER}
           cy={CENTER}
@@ -102,14 +103,14 @@ export default function StationClock({ now, marks, selectedId, onSelect, label }
           })}
         </g>
         <g className="clock__hand clock__hand--hour" aria-hidden="true">
-          <polygon points="500,220 532,340 522,620 478,620 468,340" />
+          <line x1="500" y1="610" x2="500" y2="250" strokeWidth="36" />
         </g>
         <g className="clock__hand clock__hand--minute" aria-hidden="true">
-          <polygon points="500,52 524,210 516,640 484,640 476,210" />
+          <line x1="500" y1="630" x2="500" y2="90" strokeWidth="22" />
         </g>
         <g className="clock__hand clock__hand--second" aria-hidden="true">
-          <rect x="494" y="170" width="12" height="520" />
-          <polygon points="500,60 548,190 452,190" />
+          <line className="clock__second-edge" x1="500" y1="700" x2="500" y2="110" strokeWidth="14" />
+          <line className="clock__second-core" x1="500" y1="700" x2="500" y2="110" strokeWidth="6" />
         </g>
         <circle className="clock__hub" cx={CENTER} cy={CENTER} r="12" aria-hidden="true" />
       </svg>

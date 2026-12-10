@@ -14,6 +14,7 @@ type QueueStore = {
   queues: Queue[];
   createQueue: (queue: { name: string; location: string; estimatedWait: number }) => string;
   takeNumber: (id: string) => number | null;
+  restoreTicket: (id: string, ticket: number) => void;
   nextCustomer: (id: string) => void;
   skipCustomer: (id: string) => void;
   resetQueue: (id: string) => void;
@@ -27,7 +28,7 @@ const seedQueues: Queue[] = [
     location: 'Jl. Jenderal Sudirman, Jakarta Pusat',
     currentNumber: 18,
     lastNumber: 32,
-    estimatedWait: 7,
+    estimatedWait: 6,
     isActive: true,
   },
   {
@@ -44,7 +45,7 @@ const seedQueues: Queue[] = [
     name: 'Samsat Jakarta Selatan',
     location: 'Jl. Gatot Subroto, Pancoran',
     currentNumber: 9,
-    lastNumber: 23,
+    lastNumber: 20,
     estimatedWait: 9,
     isActive: true,
   },
@@ -52,10 +53,19 @@ const seedQueues: Queue[] = [
     id: 'klinik-dr-anita',
     name: 'Klinik dr. Anita',
     location: 'Jl. Fatmawati Raya, Cilandak',
-    currentNumber: 27,
+    currentNumber: 34,
     lastNumber: 35,
     estimatedWait: 15,
     isActive: true,
+  },
+  {
+    id: 'kelurahan-kebayoran-lama',
+    name: 'Kelurahan Kebayoran Lama',
+    location: 'Jl. Raya Kebayoran Lama 17, Jakarta Selatan',
+    currentNumber: 61,
+    lastNumber: 61,
+    estimatedWait: 10,
+    isActive: false,
   },
 ];
 
@@ -97,6 +107,13 @@ export const useQueueStore = create<QueueStore>((set) => ({
       }),
     }));
     return issuedNumber;
+  },
+  restoreTicket: (id, ticket) => {
+    set((state) => ({
+      queues: state.queues.map((queue) =>
+        queue.id === id && ticket > queue.lastNumber ? { ...queue, lastNumber: ticket } : queue,
+      ),
+    }));
   },
   nextCustomer: (id) => {
     set((state) => ({

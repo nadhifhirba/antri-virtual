@@ -18,6 +18,7 @@ export default function NextBoard({ queue, now, mine, showServing = true, childr
   const upto = Math.min(queue.lastNumber + 1, queue.currentNumber + MAX_ROWS);
   const numbers: number[] = [];
   for (let n = queue.currentNumber + 1; n <= upto; n += 1) numbers.push(n);
+  const hasGap = Boolean(mine && mine > upto + 1 && mine > queue.currentNumber);
   if (mine && mine > upto && mine > queue.currentNumber) numbers.push(mine);
 
   return (
@@ -26,26 +27,36 @@ export default function NextBoard({ queue, now, mine, showServing = true, childr
         Berikutnya dipanggil
       </h2>
       <div className="next">
-        <ol className="slots">
-          {numbers.map((n) => {
-            const wait = (n - queue.currentNumber - 1) * queue.estimatedWait;
-            const own = n === mine;
-            const fresh = n === queue.lastNumber + 1 && !own;
-            return (
-              <li key={n} className={own ? 'is-mine' : undefined}>
-                <span className="num">{pad(n)}</span>
-                <span className="num">
-                  <Time value={callTime(now, wait)} />
-                </span>
-                <span className="slots__note">
-                  {own ? 'Nomor kamu. ' : ''}
-                  {fresh ? 'Belum diambil. ' : ''}
-                  {wait === 0 ? 'Berikutnya.' : `${duration(wait)} lagi.`}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        {numbers.length === 0 ? (
+          <p className="slots__empty">Belum ada nomor yang menunggu. Nomor berikutnya {pad(queue.lastNumber + 1)}.</p>
+        ) : (
+          <ol className="slots">
+            {numbers.map((n) => {
+              const wait = (n - queue.currentNumber - 1) * queue.estimatedWait;
+              const own = n === mine;
+              const fresh = n === queue.lastNumber + 1 && !own;
+              const notes = [
+                own ? 'Nomor kamu' : '',
+                fresh ? 'Belum diambil' : '',
+                wait === 0 ? 'Berikutnya' : `${duration(wait)} lagi`,
+              ].filter(Boolean);
+              return (
+                <li key={n} className={own ? 'is-mine' : undefined}>
+                  {own && hasGap ? (
+                    <span className="slots__gap">
+                      {pad(upto + 1)} sampai {pad(n - 1)} menyusul
+                    </span>
+                  ) : null}
+                  <span className="num slots__ticket">{pad(n)}</span>
+                  <span className="num slots__time">
+                    <Time value={callTime(now, wait)} />
+                  </span>
+                  <span className="slots__note">{notes.join(' \u00b7 ')}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
         <div className="next__side">
           <dl className="facts">
             {showServing ? (
@@ -61,12 +72,12 @@ export default function NextBoard({ queue, now, mine, showServing = true, childr
             {showServing ? (
               <div>
                 <dt>Menunggu</dt>
-                <dd>{waiting} orang</dd>
+                <dd>{waiting}&nbsp;orang</dd>
               </div>
             ) : null}
             <div>
-              <dt>Per orang</dt>
-              <dd>{queue.estimatedWait} menit</dd>
+              <dt>Menit per orang</dt>
+              <dd>{queue.estimatedWait}&nbsp;menit</dd>
             </div>
           </dl>
           {children}
