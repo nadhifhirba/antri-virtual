@@ -208,7 +208,7 @@ export const minutesUntil = (queue: Queue, ticketNumber: number, now: Date | nul
   if (ahead <= 0) return 0;
   const slot = queue.estimatedWait * 60000;
   const elapsed = now && queue.servedAt ? Math.min(slot, Math.max(0, now.getTime() - queue.servedAt)) : 0;
-  return Math.max(0, Math.ceil((ahead * slot - elapsed) / 60000));
+  return Math.max(0, (ahead * slot - elapsed) / 60000);
 };
 
 export const getEstimatedWait = (queue: Queue, ticketNumber: number | null) => {

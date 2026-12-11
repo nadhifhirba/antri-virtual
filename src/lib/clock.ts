@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 
 export const pad = (value: number) => String(value).padStart(3, '0');
 
-export function duration(minutes: number) {
+export function duration(value: number) {
+  const minutes = Math.ceil(value);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   if (hours === 0) return `${rest}\u00a0menit`;
