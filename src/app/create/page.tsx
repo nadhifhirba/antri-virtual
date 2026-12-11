@@ -37,6 +37,19 @@ export default function CreateQueuePage() {
   const locationError = location.trim() === '' ? 'Isi alamat supaya pengunjung tahu ke mana.' : '';
   const waitError = minutesError(estimatedWait);
   const blocker = nameError || locationError || waitError;
+  const invalidFields = [
+    nameError ? 'nama antrean' : '',
+    locationError ? 'alamat' : '',
+    waitError ? 'menit per orang' : '',
+  ].filter(Boolean);
+  const summary =
+    invalidFields.length === 0
+      ? 'Siap disimpan.'
+      : `Belum bisa disimpan. Periksa ${
+          invalidFields.length === 1
+            ? invalidFields[0]
+            : `${invalidFields.slice(0, -1).join(', ')} dan ${invalidFields[invalidFields.length - 1]}`
+        }.`;
 
   const typed = Number(estimatedWait);
   const perPerson = waitError ? 0 : typed;
@@ -44,7 +57,10 @@ export default function CreateQueuePage() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (blocker) return;
+    if (blocker) {
+      setTouched({ name: true, location: true });
+      return;
+    }
     const id = createQueue({
       name: name.trim(),
       location: location.trim(),
@@ -138,23 +154,23 @@ export default function CreateQueuePage() {
               />
               <span aria-hidden="true">menit</span>
             </div>
+            {waitError ? (
+              <p id="e-wait" className="field__error" role="alert">
+                {waitError}
+              </p>
+            ) : (
+              <p id="h-wait" className="field__hint">
+                Rata-rata lama satu orang dilayani, 1 sampai 120&nbsp;menit.
+              </p>
+            )}
           </div>
-          {waitError ? (
-            <p id="e-wait" className="field__error" role="alert">
-              {waitError}
-            </p>
-          ) : (
-            <p id="h-wait" className="field__hint">
-              Rata-rata lama satu orang dilayani, 1 sampai 120&nbsp;menit.
-            </p>
-          )}
           <p id="why-off" className="field__hint">
-            {blocker ? `Belum bisa disimpan: ${blocker.charAt(0).toLowerCase()}${blocker.slice(1)}` : 'Siap disimpan.'}
+            {summary}
           </p>
           <button type="submit" className="btn btn--ink" disabled={Boolean(blocker)} aria-describedby="why-off">
             Simpan antrean
           </button>
-          <Link href="/" className="btn btn--line">
+          <Link href="/" className="btn btn--quiet form__cancel">
             Batal
           </Link>
         </form>

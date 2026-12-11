@@ -119,7 +119,7 @@ export default function QueuePage() {
           <h1 id="nama-loket" className="readout__name">
             {queue.name}
           </h1>
-          <p className="readout__label">{ticketNumber ? 'Nomor kamu' : 'Nomor yang kamu terima'}</p>
+          <p className="readout__label">{ticketNumber ? 'Nomor kamu' : 'Ambil nomor'}</p>
           <p
             className={[
               'readout__time num',
@@ -129,6 +129,9 @@ export default function QueuePage() {
           >
             {ticketNumber ? pad(ticketNumber) : pad(queue.lastNumber + 1)}
           </p>
+          {ticketNumber ? null : (
+            <p className="readout__preview">Pratinjau. Nomor ini jadi milikmu setelah kamu menekan Ambil nomor.</p>
+          )}
           <p className="readout__line" aria-live="polite">
             {status}
             {ticketNumber && !called ? (

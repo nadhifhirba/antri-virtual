@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { clockTime, dateLine, useNow, useOnline } from '@/lib/clock';
+import StoreSync from '@/components/store-sync';
 
 type MastheadProps = {
   links: { href: string; label: string }[];
@@ -13,6 +14,7 @@ export default function Masthead({ links }: MastheadProps) {
 
   return (
     <header className="masthead">
+      <StoreSync />
       <Link href="/" className="masthead__mark" aria-label="Peron, papan antrean">
         Peron
       </Link>

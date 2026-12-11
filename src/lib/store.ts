@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 export type Queue = {
   id: string;
@@ -76,7 +77,9 @@ export const formatRupiah = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value);
 
-export const useQueueStore = create<QueueStore>((set) => ({
+export const useQueueStore = create<QueueStore>()(
+  persist(
+    (set) => ({
   queues: seedQueues,
   createQueue: ({ name, location, estimatedWait }) => {
     const id = `queue-${Date.now()}`;
@@ -147,7 +150,16 @@ export const useQueueStore = create<QueueStore>((set) => ({
       ),
     }));
   },
-}));
+    }),
+    {
+      name: 'peron-antrean',
+      version: 1,
+      storage: createJSONStorage(() => window.localStorage),
+      partialize: (state) => ({ queues: state.queues }),
+      skipHydration: true,
+    },
+  ),
+);
 
 export const getQueuePosition = (queue: Queue, ticketNumber: number | null) => {
   if (!ticketNumber) return 0;

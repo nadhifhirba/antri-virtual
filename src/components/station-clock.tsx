@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import Wedge from '@/components/wedge';
+import { wib } from '@/lib/clock';
 
 export type ClockMark = {
   id: string;
@@ -26,7 +27,8 @@ const LEVELS = [0.5, 0.76, 0.28];
 const CROWDED_DEG = 18;
 
 function dayMinutes(now: Date) {
-  return now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const { hours, minutes, seconds } = wib(now);
+  return hours * 60 + minutes + seconds / 60;
 }
 
 function placeMarks(now: Date, marks: ClockMark[]) {

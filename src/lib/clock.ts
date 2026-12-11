@@ -40,8 +40,21 @@ export function useNow(intervalMs = 1000) {
   return now;
 }
 
-const hhmm = (at: Date) =>
-  `${String(at.getHours()).padStart(2, '0')}.${String(at.getMinutes()).padStart(2, '0')}`;
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+export function wib(at: Date) {
+  const shifted = new Date(at.getTime() + WIB_OFFSET_MS);
+  return {
+    hours: shifted.getUTCHours(),
+    minutes: shifted.getUTCMinutes(),
+    seconds: shifted.getUTCSeconds(),
+  };
+}
+
+const hhmm = (at: Date) => {
+  const { hours, minutes } = wib(at);
+  return `${String(hours).padStart(2, '0')}.${String(minutes).padStart(2, '0')}`;
+};
 
 export function callTime(now: Date | null, minutes: number) {
   if (!now) return '--.--';
@@ -59,5 +72,6 @@ export function dateLine(now: Date | null) {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Asia/Jakarta',
   }).format(now);
 }
