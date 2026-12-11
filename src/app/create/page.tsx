@@ -66,7 +66,7 @@ export default function CreateQueuePage() {
       location: location.trim(),
       estimatedWait: typed,
     });
-    router.push(`/manage/${id}`);
+    router.push(`/manage/${id}?baru=1`);
   };
 
   return (
@@ -81,12 +81,12 @@ export default function CreateQueuePage() {
         />
       </div>
 
-      <ClockLegend>Sektor merah muda di jam: lama {SAMPLE_QUEUE}&nbsp;orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
 
       <div className="readout">
         <h1 id="buka-judul" className="readout__name">
           Tambah antrean
         </h1>
+        <ClockLegend>Sektor merah muda di jam: lama {SAMPLE_QUEUE}&nbsp;orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
         <p className="readout__label">Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul</p>
         <p className="readout__time num" aria-live="polite">
           {waitError ? '--.--' : <Time value={callTime(now, sampleWait)} />}

@@ -17,14 +17,15 @@ type StationClockProps = {
   selectedId?: string;
   onSelect?: (id: string) => void;
   label: string;
+  depart?: number;
 };
 
 const CENTER = 500;
 const SECTOR_R = 165;
 const SECTOR_C = 2 * Math.PI * SECTOR_R;
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
-const LEVELS = [0.5, 0.76, 0.28];
-const CROWDED_DEG = 18;
+const LEVELS = [0.93, 1.07];
+const CROWDED_DEG = 9;
 
 function dayMinutes(now: Date) {
   const { hours, minutes, seconds } = wib(now);
@@ -55,7 +56,7 @@ export function ClockLegend({ children }: { children: ReactNode }) {
   );
 }
 
-export default function StationClock({ now, marks, selectedId, onSelect, label }: StationClockProps) {
+export default function StationClock({ now, marks, selectedId, onSelect, label, depart }: StationClockProps) {
   const [sweepDelay, setSweepDelay] = useState<string | null>(null);
 
   useEffect(() => {
@@ -114,6 +115,14 @@ export default function StationClock({ now, marks, selectedId, onSelect, label }
           <line className="clock__second-edge" x1="500" y1="700" x2="500" y2="110" strokeWidth="14" />
           <line className="clock__second-core" x1="500" y1="700" x2="500" y2="110" strokeWidth="6" />
         </g>
+        {now && depart !== undefined ? (
+          <polygon
+            className="clock__depart"
+            points="462,-26 538,-26 500,64"
+            transform={`rotate(${((minutesNow + depart) % 720) * 0.5} ${CENTER} ${CENTER})`}
+            aria-hidden="true"
+          />
+        ) : null}
         <circle className="clock__hub" cx={CENTER} cy={CENTER} r="12" aria-hidden="true" />
       </svg>
 

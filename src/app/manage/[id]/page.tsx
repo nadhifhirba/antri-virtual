@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { useQueueStore } from '@/lib/store';
+import { minutesUntil, useQueueStore } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
 import NextBoard from '@/components/next-board';
@@ -21,8 +21,13 @@ export default function ManageQueuePage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [calls, setCalls] = useState(0);
   const [skipped, setSkipped] = useState<number[]>([]);
+  const [fresh, setFresh] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const now = useNow();
+
+  useEffect(() => {
+    setFresh(new URLSearchParams(window.location.search).has('baru'));
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -47,7 +52,7 @@ export default function ManageQueuePage() {
   }
 
   const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
-  const eta = waiting * queue.estimatedWait;
+  const eta = minutesUntil(queue, queue.lastNumber + 1, now);
   const empty = waiting === 0;
 
   const announce = (message: string) => {
@@ -98,12 +103,17 @@ export default function ManageQueuePage() {
           />
         </div>
 
-        <ClockLegend>Sektor merah muda di jam: sisa waktu sampai semua nomor yang sudah diambil selesai dilayani.</ClockLegend>
 
         <div className="readout">
           <h1 id="nama-loket" className="readout__name">
             {queue.name}
           </h1>
+          <ClockLegend>Sektor merah muda di jam: sisa waktu sampai semua nomor yang sudah diambil selesai dilayani.</ClockLegend>
+          {fresh ? (
+            <p className="readout__saved" role="status">
+              Antrean tersimpan. Halaman ini untuk petugas loket. Buka lagi kapan saja lewat Kelola antrean di papan.
+            </p>
+          ) : null}
           <p className="readout__label">Sedang dilayani</p>
           <p key={calls} className={calls ? 'readout__time num is-stamped' : 'readout__time num'}>
             {pad(queue.currentNumber)}

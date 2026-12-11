@@ -9,6 +9,7 @@ export type Queue = {
   lastNumber: number;
   estimatedWait: number;
   isActive: boolean;
+  servedAt?: number;
 };
 
 type QueueStore = {
@@ -20,6 +21,7 @@ type QueueStore = {
   skipCustomer: (id: string) => void;
   resetQueue: (id: string) => void;
   toggleQueue: (id: string) => void;
+  tick: (at: number) => void;
 };
 
 const seedQueues: Queue[] = [
@@ -93,6 +95,7 @@ export const useQueueStore = create<QueueStore>()(
           lastNumber: 0,
           estimatedWait,
           isActive: true,
+          servedAt: Date.now(),
         },
         ...state.queues,
       ],
@@ -106,7 +109,11 @@ export const useQueueStore = create<QueueStore>()(
         if (queue.id !== id || !queue.isActive) return queue;
         const nextNumber = queue.lastNumber + 1;
         issuedNumber = nextNumber;
-        return { ...queue, lastNumber: nextNumber };
+        const idle = queue.currentNumber >= queue.lastNumber;
+        const slot = queue.estimatedWait * 60000;
+        const at = Date.now();
+        const servedAt = idle ? Math.max(queue.servedAt ?? at, at - slot) : queue.servedAt;
+        return { ...queue, lastNumber: nextNumber, servedAt };
       }),
     }));
     return issuedNumber;
@@ -123,7 +130,7 @@ export const useQueueStore = create<QueueStore>()(
       queues: state.queues.map((queue) => {
         if (queue.id !== id) return queue;
         if (queue.currentNumber >= queue.lastNumber) return queue;
-        return { ...queue, currentNumber: queue.currentNumber + 1 };
+        return { ...queue, currentNumber: queue.currentNumber + 1, servedAt: Date.now() };
       }),
     }));
   },
@@ -132,23 +139,53 @@ export const useQueueStore = create<QueueStore>()(
       queues: state.queues.map((queue) => {
         if (queue.id !== id) return queue;
         if (queue.currentNumber >= queue.lastNumber) return queue;
-        return { ...queue, currentNumber: queue.currentNumber + 1 };
+        return { ...queue, currentNumber: queue.currentNumber + 1, servedAt: Date.now() };
       }),
     }));
   },
   resetQueue: (id) => {
     set((state) => ({
       queues: state.queues.map((queue) =>
-        queue.id === id ? { ...queue, currentNumber: 0, lastNumber: 0, isActive: true } : queue,
+        queue.id === id
+          ? { ...queue, currentNumber: 0, lastNumber: 0, isActive: true, servedAt: Date.now() }
+          : queue,
       ),
     }));
   },
   toggleQueue: (id) => {
     set((state) => ({
       queues: state.queues.map((queue) =>
-        queue.id === id ? { ...queue, isActive: !queue.isActive } : queue,
+        queue.id === id ? { ...queue, isActive: !queue.isActive, servedAt: Date.now() } : queue,
       ),
     }));
+  },
+  tick: (at) => {
+    set((state) => {
+      let changed = false;
+      const queues = state.queues.map((queue) => {
+        if (!queue.isActive) return queue;
+        const slot = queue.estimatedWait * 60000;
+        if (!queue.servedAt) {
+          changed = true;
+          return { ...queue, servedAt: at };
+        }
+        if (queue.currentNumber >= queue.lastNumber) {
+          if (at - queue.servedAt <= slot) return queue;
+          changed = true;
+          return { ...queue, servedAt: at - slot };
+        }
+        const steps = Math.floor((at - queue.servedAt) / slot);
+        if (steps <= 0) return queue;
+        changed = true;
+        const currentNumber = Math.min(queue.lastNumber, queue.currentNumber + steps);
+        return {
+          ...queue,
+          currentNumber,
+          servedAt: queue.servedAt + (currentNumber - queue.currentNumber) * slot,
+        };
+      });
+      return changed ? { queues } : state;
+    });
   },
     }),
     {
@@ -164,6 +201,14 @@ export const useQueueStore = create<QueueStore>()(
 export const getQueuePosition = (queue: Queue, ticketNumber: number | null) => {
   if (!ticketNumber) return 0;
   return Math.max(0, ticketNumber - queue.currentNumber);
+};
+
+export const minutesUntil = (queue: Queue, ticketNumber: number, now: Date | null) => {
+  const ahead = ticketNumber - queue.currentNumber;
+  if (ahead <= 0) return 0;
+  const slot = queue.estimatedWait * 60000;
+  const elapsed = now && queue.servedAt ? Math.min(slot, Math.max(0, now.getTime() - queue.servedAt)) : 0;
+  return Math.max(0, Math.ceil((ahead * slot - elapsed) / 60000));
 };
 
 export const getEstimatedWait = (queue: Queue, ticketNumber: number | null) => {

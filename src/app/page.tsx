@@ -1,15 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { useQueueStore, type Queue } from '@/lib/store';
+import { useEffect, useState } from 'react';
+import { minutesUntil, useQueueStore, type Queue } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
 import StationClock, { ClockLegend } from '@/components/station-clock';
 import Time from '@/components/time';
 
 const waitingOf = (queue: Queue) => Math.max(0, queue.lastNumber - queue.currentNumber);
-const etaOf = (queue: Queue) => waitingOf(queue) * queue.estimatedWait;
 const codeOf = (index: number) => String.fromCharCode(65 + index);
 
 const LINKS = [{ href: '/create', label: 'Tambah antrean' }];
@@ -18,7 +17,27 @@ export default function BoardPage() {
   const queues = useQueueStore((state) => state.queues);
   const open = queues.filter((queue) => queue.isActive);
   const [pickedId, setPickedId] = useState<string | null>(null);
+  const [tickets, setTickets] = useState<Record<string, number>>({});
   const now = useNow();
+  const etaOf = (queue: Queue) => minutesUntil(queue, queue.lastNumber + 1, now);
+
+  useEffect(() => {
+    const read = () => {
+      const found: Record<string, number> = {};
+      for (const queue of queues) {
+        const stored = Number(window.localStorage.getItem(`antri-ticket-${queue.id}`));
+        if (stored > 0) found[queue.id] = stored;
+      }
+      setTickets(found);
+    };
+    read();
+    window.addEventListener('storage', read);
+    window.addEventListener('pageshow', read);
+    return () => {
+      window.removeEventListener('storage', read);
+      window.removeEventListener('pageshow', read);
+    };
+  }, [queues]);
 
   const selected = open.find((queue) => queue.id === pickedId) ?? open[0];
 
@@ -53,6 +72,9 @@ export default function BoardPage() {
     label: `Antrean ${codeOf(index)}, ${queue.name}, giliranmu sekitar pukul ${callTime(now, etaOf(queue))}`,
   }));
   const nextNumber = pad(selected.lastNumber + 1);
+  const mine = tickets[selected.id];
+  const mineEta = mine ? minutesUntil(selected, mine, now) : 0;
+  const mineCalled = Boolean(mine && mine <= selected.currentNumber);
 
   return (
     <>
@@ -84,34 +106,63 @@ export default function BoardPage() {
           ))}
         </div>
 
-        <ClockLegend>
-          Sektor merah muda di jam: waktu tunggu sampai giliran. Lebih dari 60 menit? Baca pukulnya di angka besar.
-        </ClockLegend>
-
         <div className="readout">
           <h1 id="loket-terpilih" className="readout__name">
             <span className="tag">{codeOf(selectedIndex)}</span> {selected.name}
           </h1>
-          <p className="readout__label">Giliranmu sekitar pukul</p>
-          <p className="readout__time num" aria-live="polite">
-            <Time value={callTime(now, eta)} />
-          </p>
-          <p className="readout__line">
-            {waitingOf(selected) === 0 ? (
-              'Tidak ada yang menunggu. '
-            ) : (
-              <>
-                {waitingOf(selected)}&nbsp;orang di&nbsp;depan, {duration(eta)}.{' '}
-              </>
-            )}
-            Sedang dilayani&nbsp;<span className="num">{pad(selected.currentNumber)}</span>.
-          </p>
-          <Link
-            href={`/queue/${selected.id}`}
-            className="btn btn--ink"
-            aria-label={`Ambil nomor ${nextNumber} di ${selected.name}`}
-          >
-            Ambil nomor&nbsp;{nextNumber}
+          <ClockLegend>
+            Sektor merah muda di jam: waktu tunggu sampai {mine ? 'nomor kamu' : 'giliran'}. Lebih dari 60 menit? Baca
+            pukulnya di angka besar.
+          </ClockLegend>
+          {mine ? (
+            <>
+              <p className="readout__label">Nomor kamu</p>
+              <p className="readout__time num">{pad(mine)}</p>
+              <p className="readout__line">
+                {mineCalled ? (
+                  'Nomor kamu sudah dipanggil. Menuju loket sekarang.'
+                ) : (
+                  <>
+                    Dipanggil sekitar pukul&nbsp;
+                    <span className="num">
+                      <Time value={callTime(now, mineEta)} />
+                    </span>
+                    , {duration(mineEta)} lagi.
+                  </>
+                )}{' '}
+                Sedang dilayani&nbsp;<span className="num">{pad(selected.currentNumber)}</span>.
+              </p>
+              <Link href={`/queue/${selected.id}`} className="btn btn--ink">
+                Lihat tiket&nbsp;{pad(mine)}
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="readout__label">Giliranmu sekitar pukul</p>
+              <p className="readout__time num" aria-live="polite">
+                <Time value={callTime(now, eta)} />
+              </p>
+              <p className="readout__line">
+                {waitingOf(selected) === 0 ? (
+                  'Tidak ada yang menunggu. '
+                ) : (
+                  <>
+                    {waitingOf(selected)}&nbsp;orang di&nbsp;depan, {duration(eta)}.{' '}
+                  </>
+                )}
+                Sedang dilayani&nbsp;<span className="num">{pad(selected.currentNumber)}</span>.
+              </p>
+              <Link
+                href={`/queue/${selected.id}`}
+                className="btn btn--ink"
+                aria-label={`Ambil nomor ${nextNumber} di ${selected.name}`}
+              >
+                Ambil nomor&nbsp;{nextNumber}
+              </Link>
+            </>
+          )}
+          <Link href={`/manage/${selected.id}`} className="link readout__manage">
+            Kelola antrean {codeOf(selectedIndex)} (petugas loket)
           </Link>
         </div>
       </section>
@@ -143,12 +194,7 @@ export default function BoardPage() {
             const active = queue.id === selected.id;
             return (
               <li key={queue.id}>
-                <button
-                  type="button"
-                  className="row"
-                  aria-pressed={active}
-                  onClick={() => pick(queue.id, true)}
-                >
+                <button type="button" className="row" aria-pressed={active} onClick={() => pick(queue.id, true)}>
                   <span className="row__code tag">{codeOf(index)}</span>
                   <span className="row__name">{queue.name}</span>
                   <span className="row__place">{queue.location}</span>
@@ -158,7 +204,7 @@ export default function BoardPage() {
                     </span>
                     <span className="row__unit">{duration(queueEta)}</span>
                     <span className="row__state">
-                      {active ? 'Dipilih' : 'Pilih'}
+                      {tickets[queue.id] ? `Nomor kamu ${pad(tickets[queue.id])}` : active ? 'Dipilih' : 'Pilih'}
                     </span>
                   </span>
                 </button>

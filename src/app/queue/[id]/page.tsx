@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { getQueuePosition, useQueueStore } from '@/lib/store';
+import { getQueuePosition, minutesUntil, useQueueStore } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
 import NextBoard from '@/components/next-board';
 import StationClock, { ClockLegend } from '@/components/station-clock';
 import Time from '@/components/time';
+
+const TRIPS = [0, 10, 20, 30, 45];
 
 export default function QueuePage() {
   const params = useParams<{ id: string }>();
@@ -20,7 +22,9 @@ export default function QueuePage() {
   const [released, setReleased] = useState(false);
   const [stamped, setStamped] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [travel, setTravel] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const buzzedRef = useRef(false);
   const now = useNow();
 
   useEffect(() => {
@@ -29,6 +33,8 @@ export default function QueuePage() {
     const ticket = stored ? Number(stored) : null;
     setTicketNumber(ticket);
     if (ticket) restoreTicket(queueId, ticket);
+    const trip = window.localStorage.getItem(`antri-jalan-${queueId}`);
+    setTravel(trip === null ? null : Number(trip));
   }, [queueId, restoreTicket]);
 
   useEffect(() => {
@@ -48,14 +54,49 @@ export default function QueuePage() {
     setStamped(true);
   };
 
+  const chooseTravel = (minutes: number) => {
+    if (!queue) return;
+    window.localStorage.setItem(`antri-jalan-${queue.id}`, String(minutes));
+    buzzedRef.current = false;
+    setTravel(minutes);
+  };
+
   const handleRelease = () => {
     if (!queue) return;
     window.localStorage.removeItem(`antri-ticket-${queue.id}`);
+    window.localStorage.removeItem(`antri-jalan-${queue.id}`);
+    setTravel(null);
     setTicketNumber(null);
     setReleased(true);
     setStamped(false);
     setConfirmOpen(false);
   };
+
+  const tripEta = queue && ticketNumber ? minutesUntil(queue, ticketNumber, now) : null;
+  const mustLeave = Boolean(
+    queue &&
+      ticketNumber &&
+      ticketNumber > queue.currentNumber &&
+      travel &&
+      tripEta !== null &&
+      tripEta <= travel,
+  );
+
+  useEffect(() => {
+    if (!mustLeave) {
+      buzzedRef.current = false;
+      return;
+    }
+    const before = document.title;
+    document.title = 'Berangkat sekarang \u00b7 Peron';
+    if (!buzzedRef.current) {
+      buzzedRef.current = true;
+      window.navigator.vibrate?.([200, 120, 200]);
+    }
+    return () => {
+      document.title = before;
+    };
+  }, [mustLeave]);
 
   const links = [{ href: '/', label: 'Papan antrean' }];
 
@@ -75,11 +116,14 @@ export default function QueuePage() {
   }
 
   const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
-  const queueEta = waiting * queue.estimatedWait;
+  const queueEta = minutesUntil(queue, queue.lastNumber + 1, now);
   const position = ticketNumber ? getQueuePosition(queue, ticketNumber) : 0;
-  const ticketEta = ticketNumber ? Math.max(0, position - 1) * queue.estimatedWait : 0;
+  const ticketEta = ticketNumber ? minutesUntil(queue, ticketNumber, now) : 0;
   const dialMinutes = ticketNumber ? ticketEta : queueEta;
   const called = ticketNumber !== null && ticketNumber <= queue.currentNumber;
+  const planning = ticketNumber !== null && !called && now !== null;
+  const leaveIn = travel === null ? null : ticketEta - travel;
+  const leaveNow = planning && mustLeave;
 
   const nbsp = (text: string) => text.replace(/ ([^ ]+)$/, '\u00a0$1');
   let status = !queue.isActive
@@ -105,20 +149,21 @@ export default function QueuePage() {
           <StationClock
             now={now}
             marks={[{ id: queue.id, code: '', minutes: dialMinutes, label: queue.name }]}
+            depart={planning && travel ? Math.max(0, leaveIn ?? 0) : undefined}
             label={`Jam stasiun. Sektor merah muda: ${duration(dialMinutes)} dari sekarang sampai ${
               ticketNumber ? 'nomor kamu' : 'nomor baru'
             } dipanggil.`}
           />
         </div>
 
-        <ClockLegend>
-          Sektor merah muda di jam: waktu tunggu sampai {ticketNumber ? 'nomor kamu' : 'nomor baru'} dipanggil.
-        </ClockLegend>
 
         <div className="readout">
           <h1 id="nama-loket" className="readout__name">
             {queue.name}
           </h1>
+          <ClockLegend>
+            Sektor merah muda di jam: waktu tunggu sampai {ticketNumber ? 'nomor kamu' : 'nomor baru'} dipanggil.
+          </ClockLegend>
           <p className="readout__label">{ticketNumber ? 'Nomor kamu' : 'Ambil nomor'}</p>
           <p
             className={[
@@ -140,6 +185,50 @@ export default function QueuePage() {
               </>
             ) : null}
           </p>
+
+          {planning ? (
+            <fieldset className="trip">
+              <legend className="trip__label">Berapa lama perjalananmu ke loket?</legend>
+              <div className="trip__chips">
+                {TRIPS.map((minutes) => (
+                  <button
+                    key={minutes}
+                    type="button"
+                    className="chip trip__chip"
+                    aria-pressed={travel === minutes}
+                    onClick={() => chooseTravel(minutes)}
+                  >
+                    {minutes === 0 ? 'Sudah di sini' : `${minutes}\u00a0menit`}
+                  </button>
+                ))}
+              </div>
+              {travel === null ? (
+                <p className="trip__hint">Pilih satu, Peron menghitung kapan kamu harus berangkat.</p>
+              ) : travel === 0 ? (
+                <p className="trip__hint" aria-live="polite">
+                  Tunggu di dekat loket. Layar ini berubah saat nomor kamu dipanggil.
+                </p>
+              ) : leaveNow ? (
+                <p className="trip__go is-now" role="status">
+                  <span className="trip__time">Berangkat sekarang</span>
+                  <span className="trip__note">
+                    Perjalanan {duration(travel)}, nomor kamu dipanggil sekitar pukul&nbsp;
+                    <span className="num">{callTime(now, ticketEta)}</span>.
+                  </span>
+                </p>
+              ) : (
+                <p className="trip__go" aria-live="polite">
+                  <span className="trip__note">Berangkat pukul</span>
+                  <span className="trip__time num">
+                    <Time value={callTime(now, leaveIn ?? 0)} />
+                  </span>
+                  <span className="trip__note">
+                    {duration(leaveIn ?? 0)} lagi. Segitiga hitam di jam menandai waktu berangkat.
+                  </span>
+                </p>
+              )}
+            </fieldset>
+          ) : null}
 
           {ticketNumber ? (
             <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--quiet">

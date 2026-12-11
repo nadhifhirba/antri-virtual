@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Queue } from '@/lib/store';
+import { minutesUntil, type Queue } from '@/lib/store';
 import { callTime, duration, pad } from '@/lib/clock';
 import Time from '@/components/time';
 
@@ -32,13 +32,13 @@ export default function NextBoard({ queue, now, mine, showServing = true, childr
         ) : (
           <ol className="slots">
             {numbers.map((n) => {
-              const wait = (n - queue.currentNumber - 1) * queue.estimatedWait;
+              const wait = minutesUntil(queue, n, now);
               const own = n === mine;
               const fresh = n === queue.lastNumber + 1 && !own;
               const notes = [
                 own ? 'Nomor kamu' : '',
                 fresh ? 'Belum diambil' : '',
-                wait === 0 ? 'Berikutnya' : `${duration(wait)} lagi`,
+                n === queue.currentNumber + 1 ? `Berikutnya, ${duration(wait)} lagi` : `${duration(wait)} lagi`,
               ].filter(Boolean);
               return (
                 <li key={n} className={own ? 'is-mine' : undefined}>
