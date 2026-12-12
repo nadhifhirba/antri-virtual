@@ -389,21 +389,24 @@ main:focus {
   transform: translateY(2px);
 }
 
-.btn:disabled {
-  cursor: not-allowed;
-  background: #8f1d14;
-  color: rgb(255 252 251 / 0.7);
-  border: 2px solid #8f1d14;
-}
-
 .btn--ink {
   background: var(--ink);
   color: var(--white);
+  border-color: var(--white);
 }
 
 .btn--ink:hover:not(:disabled) {
-  background: var(--white);
-  color: var(--ink);
+  background: #2e2e2e;
+  color: var(--white);
+}
+
+.btn:disabled,
+.btn--ink:disabled,
+.btn--line:disabled {
+  cursor: not-allowed;
+  background: transparent;
+  color: var(--white);
+  border: 2px dashed rgb(255 252 251 / 0.75);
 }
 
 .btn--line {
@@ -618,13 +621,15 @@ main:focus {
 /* trip: when to leave for the counter */
 
 .trip {
-  margin-top: 24px;
+  min-inline-size: 0;
+  margin: 24px 0 0;
   padding: 0;
   border: 0;
   max-width: 36ch;
 }
 
 .trip__label {
+  padding: 0;
   font-weight: 800;
   font-size: var(--label);
   line-height: 1.2;
@@ -638,9 +643,34 @@ main:focus {
 }
 
 .trip__chip {
+  min-width: 0;
   padding-inline: 12px;
   font-size: 1rem;
   white-space: nowrap;
+}
+
+.readout__time--held {
+  font-size: 4rem;
+}
+
+@media (max-width: 599px) {
+  .trip__chips {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .trip__chip {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+
+  .trip__unit {
+    display: none;
+  }
+}
+
+.trip + .btn--quiet {
+  margin-top: 12px;
 }
 
 .trip__hint {
@@ -991,8 +1021,9 @@ main:focus {
 
 .field input::placeholder,
 .field textarea::placeholder {
-  color: var(--hint);
+  color: #8c8c8c;
   font-weight: 400;
+  font-style: italic;
 }
 
 .field input:hover,
@@ -1169,6 +1200,22 @@ main:focus {
 
   .readout__time {
     font-size: clamp(6.75rem, 11.2vw, 11rem);
+  }
+
+  .readout__time--held {
+    font-size: 5.5rem;
+  }
+
+  .trip {
+    max-width: none;
+  }
+
+  .trip__chips {
+    flex-wrap: nowrap;
+  }
+
+  .trip__go {
+    max-width: 36ch;
   }
 
   .mark {

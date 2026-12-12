@@ -169,6 +169,7 @@ export default function QueuePage() {
             className={[
               'readout__time num',
               ticketNumber ? '' : 'readout__time--pending',
+              planning ? 'readout__time--held' : '',
               stamped ? 'is-stamped' : '',
             ].join(' ')}
           >
@@ -188,7 +189,7 @@ export default function QueuePage() {
 
           {planning ? (
             <fieldset className="trip">
-              <legend className="trip__label">Berapa lama perjalananmu ke loket?</legend>
+              <legend className="trip__label">Berapa menit perjalananmu ke loket?</legend>
               <div className="trip__chips">
                 {TRIPS.map((minutes) => (
                   <button
@@ -196,9 +197,17 @@ export default function QueuePage() {
                     type="button"
                     className="chip trip__chip"
                     aria-pressed={travel === minutes}
+                    aria-label={minutes === 0 ? 'Sudah di sini' : `${minutes} menit`}
                     onClick={() => chooseTravel(minutes)}
                   >
-                    {minutes === 0 ? 'Sudah di sini' : `${minutes}\u00a0menit`}
+                    {minutes === 0 ? (
+                      'Sudah di sini'
+                    ) : (
+                      <>
+                        {minutes}
+                        <span className="trip__unit">&nbsp;menit</span>
+                      </>
+                    )}
                   </button>
                 ))}
               </div>

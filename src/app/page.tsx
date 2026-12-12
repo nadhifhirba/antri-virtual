@@ -19,7 +19,6 @@ export default function BoardPage() {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [tickets, setTickets] = useState<Record<string, number>>({});
   const now = useNow();
-  const etaOf = (queue: Queue) => minutesUntil(queue, queue.lastNumber + 1, now);
 
   useEffect(() => {
     const read = () => {
@@ -39,6 +38,10 @@ export default function BoardPage() {
     };
   }, [queues]);
 
+  const etaOf = (queue: Queue) => {
+    const held = tickets[queue.id];
+    return minutesUntil(queue, held && held > queue.currentNumber ? held : queue.lastNumber + 1, now);
+  };
   const selected = open.find((queue) => queue.id === pickedId) ?? open[0];
 
   const pick = (id: string, fromBoard = false) => {
@@ -69,11 +72,11 @@ export default function BoardPage() {
     id: queue.id,
     code: codeOf(index),
     minutes: etaOf(queue),
-    label: `Antrean ${codeOf(index)}, ${queue.name}, giliranmu sekitar pukul ${callTime(now, etaOf(queue))}`,
+    label: `Antrean ${codeOf(index)}, ${queue.name}, ${tickets[queue.id] ? `nomor kamu ${pad(tickets[queue.id])} dipanggil` : 'giliranmu'} sekitar pukul ${callTime(now, etaOf(queue))}`,
   }));
   const nextNumber = pad(selected.lastNumber + 1);
   const mine = tickets[selected.id];
-  const mineEta = mine ? minutesUntil(selected, mine, now) : 0;
+  const mineEta = eta;
   const mineCalled = Boolean(mine && mine <= selected.currentNumber);
 
   return (
@@ -87,7 +90,9 @@ export default function BoardPage() {
             marks={marks}
             selectedId={selected.id}
             onSelect={(id) => pick(id)}
-            label={`Jam stasiun. Sektor merah: ${duration(eta)} dari sekarang sampai nomor berikutnya ${selected.name} dipanggil.`}
+            label={`Jam stasiun. Sektor merah: ${duration(eta)} dari sekarang sampai ${
+              mine ? `nomor kamu ${pad(mine)}` : 'nomor berikutnya'
+            } di ${selected.name} dipanggil.`}
           />
         </div>
 

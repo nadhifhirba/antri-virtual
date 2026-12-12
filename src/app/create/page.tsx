@@ -101,7 +101,7 @@ export default function CreateQueuePage() {
               id="f-name"
               name="name"
               autoComplete="off"
-              placeholder="Kantor Kelurahan Kebayoran Lama"
+              placeholder="Contoh: Kantor Kelurahan Kebayoran Lama"
               aria-invalid={touched.name && Boolean(nameError)}
               aria-describedby={touched.name && nameError ? 'e-name' : undefined}
               value={name}
@@ -123,7 +123,7 @@ export default function CreateQueuePage() {
               name="location"
               rows={2}
               autoComplete="off"
-              placeholder="Jl. Raya Kebayoran Lama 17, Jakarta Selatan"
+              placeholder="Contoh: Jl. Raya Kebayoran Lama 17, Jakarta Selatan"
               aria-invalid={touched.location && Boolean(locationError)}
               aria-describedby={touched.location && locationError ? 'e-loc' : undefined}
               value={location}
