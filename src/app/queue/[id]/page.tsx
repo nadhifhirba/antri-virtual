@@ -118,6 +118,7 @@ export default function QueuePage() {
   const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
   const queueEta = minutesUntil(queue, queue.lastNumber + 1, now);
   const position = ticketNumber ? getQueuePosition(queue, ticketNumber) : 0;
+  const ahead = Math.max(0, position - 1);
   const ticketEta = ticketNumber ? minutesUntil(queue, ticketNumber, now) : 0;
   const dialMinutes = ticketNumber ? ticketEta : queueEta;
   const called = ticketNumber !== null && ticketNumber <= queue.currentNumber;
@@ -136,7 +137,7 @@ export default function QueuePage() {
     if (called) status = 'Nomor kamu sudah dipanggil. Menuju loket sekarang.';
     else if (position === 1) status = 'Kamu berikutnya. Berangkat sekarang.';
     else if (position === 2) status = 'Hampir giliranmu: satu orang di depanmu. Mulai berangkat.';
-    else status = `${position - 1}\u00a0orang di\u00a0depanmu, ${duration(ticketEta)}.`;
+    else status = `${ahead}\u00a0orang di\u00a0depanmu, ${duration(ticketEta)}.`;
   }
   status = nbsp(status);
 
@@ -200,14 +201,7 @@ export default function QueuePage() {
                     aria-label={minutes === 0 ? 'Sudah di sini' : `${minutes} menit`}
                     onClick={() => chooseTravel(minutes)}
                   >
-                    {minutes === 0 ? (
-                      'Sudah di sini'
-                    ) : (
-                      <>
-                        {minutes}
-                        <span className="trip__unit">&nbsp;menit</span>
-                      </>
-                    )}
+                    {minutes === 0 ? 'Sudah di sini' : `${minutes}\u00a0menit`}
                   </button>
                 ))}
               </div>

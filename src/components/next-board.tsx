@@ -15,6 +15,8 @@ const MAX_ROWS = 4;
 
 export default function NextBoard({ queue, now, mine, showServing = true, children }: NextBoardProps) {
   const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
+  const holding = Boolean(mine && mine > queue.currentNumber);
+  const ahead = holding && mine ? mine - queue.currentNumber - 1 : 0;
   const upto = Math.min(queue.lastNumber + 1, queue.currentNumber + MAX_ROWS);
   const numbers: number[] = [];
   for (let n = queue.currentNumber + 1; n <= upto; n += 1) numbers.push(n);
@@ -70,10 +72,17 @@ export default function NextBoard({ queue, now, mine, showServing = true, childr
               <dd>{pad(queue.lastNumber)}</dd>
             </div>
             {showServing ? (
-              <div>
-                <dt>Menunggu</dt>
-                <dd>{waiting}&nbsp;orang</dd>
-              </div>
+              holding ? (
+                <div>
+                  <dt>Di depanmu</dt>
+                  <dd>{ahead}&nbsp;orang</dd>
+                </div>
+              ) : (
+                <div>
+                  <dt>Menunggu</dt>
+                  <dd>{waiting}&nbsp;orang</dd>
+                </div>
+              )
             ) : null}
             <div>
               <dt>Menit per orang</dt>
