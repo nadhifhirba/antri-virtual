@@ -13,7 +13,7 @@ const overpass = Overpass({
 });
 
 export const metadata: Metadata = {
-  appleWebApp: { capable: true, title: 'Peron' },
+  appleWebApp: { capable: true, title: 'Peron', statusBarStyle: 'default' },
   icons: { apple: '/icons/apple-touch-icon.png' },
   title: 'Peron, antrean loket dari rumah',
   description:
