@@ -148,7 +148,7 @@ export default function ManageQueuePage() {
       </section>
 
       <NextBoard queue={queue} now={now} showServing={false}>
-        <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--quiet btn--reset">
+        <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--danger btn--reset">
           Reset antrean
         </button>
       </NextBoard>

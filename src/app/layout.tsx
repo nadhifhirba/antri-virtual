@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Overpass } from 'next/font/google';
+import NowProvider from '@/components/now-provider';
 import './globals.css';
 
 const overpass = Overpass({
@@ -22,6 +23,8 @@ export const viewport: Viewport = {
   themeColor: '#d52b1e',
 };
 
+export const dynamic = 'force-dynamic';
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="id" className={`${overpass.variable}`}>
@@ -30,7 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           Lewati ke konten utama
         </a>
         <main id="main" tabIndex={-1}>
-          {children}
+          <NowProvider at={Date.now()}>{children}</NowProvider>
         </main>
       </body>
     </html>

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+
+export const NowContext = createContext<number | null>(null);
 
 export const pad = (value: number) => String(value).padStart(3, '0');
 
@@ -29,7 +31,8 @@ export function useOnline() {
 }
 
 export function useNow(intervalMs = 1000) {
-  const [now, setNow] = useState<Date | null>(null);
+  const at = useContext(NowContext);
+  const [now, setNow] = useState<Date | null>(() => (at === null ? null : new Date(at)));
 
   useEffect(() => {
     const tick = () => setNow(new Date());

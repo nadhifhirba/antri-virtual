@@ -30,6 +30,7 @@ export default function CreateQueuePage() {
   const [location, setLocation] = useState('');
   const [estimatedWait, setEstimatedWait] = useState('8');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [lastGood, setLastGood] = useState(8);
   const now = useNow();
 
   const touch = (field: string) => setTouched((state) => ({ ...state, [field]: true }));
@@ -52,7 +53,8 @@ export default function CreateQueuePage() {
         }.`;
 
   const typed = Number(estimatedWait);
-  const perPerson = waitError ? 0 : typed;
+  const started = Object.values(touched).some(Boolean) || name !== '' || location !== '' || estimatedWait !== '8';
+  const perPerson = waitError ? lastGood : typed;
   const sampleWait = perPerson * SAMPLE_QUEUE;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -87,9 +89,13 @@ export default function CreateQueuePage() {
           Tambah antrean
         </h1>
         <ClockLegend>Sektor merah muda di jam: lama {SAMPLE_QUEUE}&nbsp;orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
-        <p className="readout__label">Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul</p>
-        <p className="readout__time num" aria-live="polite">
-          {waitError ? '--.--' : <Time value={callTime(now, sampleWait)} />}
+        <p className="readout__label">
+          {waitError
+            ? `Dengan ${perPerson} menit per orang, ${SAMPLE_QUEUE} orang yang datang sekarang selesai dipanggil pukul`
+            : <>Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul</>}
+        </p>
+        <p className={waitError ? 'readout__time num is-held' : 'readout__time num'} aria-live="polite">
+          <Time value={callTime(now, sampleWait)} />
         </p>
 
         <form onSubmit={handleSubmit} className="form" noValidate>
@@ -150,7 +156,10 @@ export default function CreateQueuePage() {
                 aria-invalid={Boolean(waitError)}
                 aria-describedby={waitError ? 'e-wait' : 'h-wait'}
                 value={estimatedWait}
-                onChange={(event) => setEstimatedWait(event.target.value)}
+                onChange={(event) => {
+                  setEstimatedWait(event.target.value);
+                  if (!minutesError(event.target.value)) setLastGood(Number(event.target.value));
+                }}
               />
               <span aria-hidden="true">menit</span>
             </div>
@@ -164,10 +173,12 @@ export default function CreateQueuePage() {
               </p>
             )}
           </div>
-          <p id="why-off" className="field__hint">
-            {summary}
-          </p>
-          <button type="submit" className="btn btn--ink" disabled={Boolean(blocker)} aria-describedby="why-off">
+          {started ? (
+            <p id="why-off" className="field__hint">
+              {summary}
+            </p>
+          ) : null}
+          <button type="submit" className="btn btn--ink" disabled={Boolean(blocker)} aria-describedby={started ? 'why-off' : undefined}>
             Simpan antrean
           </button>
           <Link href="/" className="btn btn--quiet form__cancel">

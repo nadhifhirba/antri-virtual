@@ -118,7 +118,7 @@ export default function StationClock({ now, marks, selectedId, onSelect, label, 
         {now && depart !== undefined ? (
           <polygon
             className="clock__depart"
-            points="462,-26 538,-26 500,64"
+            points="468,20 532,20 500,92"
             transform={`rotate(${((minutesNow + depart) % 720) * 0.5} ${CENTER} ${CENTER})`}
             aria-hidden="true"
           />

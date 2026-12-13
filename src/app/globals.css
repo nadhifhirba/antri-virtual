@@ -394,7 +394,7 @@ main:focus {
 .btn--ink {
   background: var(--ink);
   color: var(--white);
-  border-color: var(--white);
+  border-color: var(--ink);
 }
 
 .btn--ink:hover:not(:disabled) {
@@ -406,9 +406,9 @@ main:focus {
 .btn--ink:disabled,
 .btn--line:disabled {
   cursor: not-allowed;
-  background: transparent;
-  color: var(--white);
-  border: 2px dashed rgb(255 252 251 / 0.75);
+  background: rgb(17 17 17 / 0.32);
+  color: rgb(255 252 251 / 0.85);
+  border: 2px solid transparent;
 }
 
 .btn--line {
@@ -661,6 +661,17 @@ main:focus {
 }
 
 @media (max-width: 599px) {
+  .readout .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .readout .actions .btn {
+    width: 100%;
+  }
+
   .trip__chips {
     gap: 6px;
   }
@@ -794,6 +805,18 @@ main:focus {
   font-size: 1.25rem;
 }
 
+.row--closed {
+  cursor: default;
+}
+
+.row--closed:hover .row__name {
+  text-decoration: none;
+}
+
+.row--closed:active {
+  background: transparent;
+}
+
 .row[aria-pressed='true'] .row__place,
 .row[aria-pressed='true'] .row__unit {
   color: var(--ink);
@@ -924,8 +947,18 @@ main:focus {
 
 .btn--reset {
   justify-self: start;
-  min-height: 44px;
-  font-weight: 700;
+  margin-top: 8px;
+  min-height: 52px;
+  padding-inline: 24px;
+}
+
+.btn--reset::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  margin-right: 10px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 .slots__note {
@@ -1321,4 +1354,8 @@ main:focus {
   .clock__sector {
     animation: none;
   }
+}
+
+.readout__time.is-held {
+  opacity: 0.72;
 }
