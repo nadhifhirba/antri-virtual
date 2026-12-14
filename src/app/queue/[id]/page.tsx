@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { getQueuePosition, minutesUntil, useQueueStore, waitingCount } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
@@ -14,6 +14,9 @@ const TRIPS = [0, 10, 20, 30, 45];
 
 export default function QueuePage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const search = useSearchParams();
+  const wantsNumber = search?.get('ambil') === '1';
   const queueId = params?.id;
   const queue = useQueueStore((state) => state.queues.find((item) => item.id === queueId));
   const takeNumber = useQueueStore((state) => state.takeNumber);
@@ -36,7 +39,23 @@ export default function QueuePage() {
     if (ticket) restoreTicket(queueId, ticket);
     const trip = window.localStorage.getItem(`antri-jalan-${queueId}`);
     setTravel(trip === null ? null : Number(trip));
-  }, [queueId, restoreTicket]);
+    if (!wantsNumber) return;
+    router.replace(`/queue/${queueId}`, { scroll: false });
+    if (ticket) return;
+    const take = () => {
+      if (window.localStorage.getItem(`antri-ticket-${queueId}`)) return;
+      const issued = takeNumber(queueId);
+      if (issued === null) return;
+      window.localStorage.setItem(`antri-ticket-${queueId}`, String(issued));
+      setTicketNumber(issued);
+      setStamped(true);
+    };
+    if (useQueueStore.persist.hasHydrated()) {
+      take();
+      return;
+    }
+    return useQueueStore.persist.onFinishHydration(take);
+  }, [queueId, restoreTicket, wantsNumber, router, takeNumber]);
 
   useEffect(() => {
     const dialog = dialogRef.current;

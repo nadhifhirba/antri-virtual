@@ -7,6 +7,7 @@ import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
 import StationClock, { ClockLegend } from '@/components/station-clock';
 import Time from '@/components/time';
+import Flap from '@/components/flap';
 
 const waitingOf = waitingCount;
 const codeOf = (index: number) => String.fromCharCode(65 + index);
@@ -78,6 +79,8 @@ export default function BoardPage() {
   const mine = tickets[selected.id];
   const mineEta = eta;
   const mineCalled = Boolean(mine && mine <= selected.currentNumber);
+  const servingNow = pad(selected.currentNumber);
+  const stubNumber = mine ? pad(mine) : nextNumber;
 
   return (
     <>
@@ -115,7 +118,9 @@ export default function BoardPage() {
           <h1 id="loket-terpilih" className="readout__name">
             <span className="tag">{codeOf(selectedIndex)}</span> {selected.name}
           </h1>
-          <ClockLegend>Merah muda = waktu tunggu</ClockLegend>
+          <ClockLegend>
+            Merah muda di jam: {duration(eta)} menunggu sampai {mine ? `nomor kamu ${pad(mine)}` : 'giliranmu'} dipanggil.
+          </ClockLegend>
           {mine ? (
             <>
               <p className="readout__label">Nomor kamu</p>
@@ -155,7 +160,7 @@ export default function BoardPage() {
                 Sedang dilayani&nbsp;<span className="num">{pad(selected.currentNumber)}</span>.
               </p>
               <Link
-                href={`/queue/${selected.id}`}
+                href={`/queue/${selected.id}?ambil=1`}
                 className="btn btn--ink"
                 aria-label={`Ambil nomor ${nextNumber} di ${selected.name}`}
               >
@@ -171,17 +176,23 @@ export default function BoardPage() {
 
       <section className="board" aria-labelledby="papan-judul">
         <div className="board__hero">
-          <img
-            className="board__art"
-            src="/hero-1600.webp"
-            srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
-            sizes="100vw"
-            width={1600}
-            height={900}
-            loading="eager"
-            decoding="async"
-            alt="Dua jam stasiun merah tergantung di rangka peron, satu menunjukkan nomor antrean 248, satu memantulkan rel kereta, dengan tiket bernomor 248 terselip di bawahnya."
-          />
+          <div className="board__frame">
+            <img
+              className="board__art"
+              src="/hero-1600.webp"
+              srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
+              sizes="(min-width: 960px) 1000px, 100vw"
+              width={1600}
+              height={900}
+              loading="eager"
+              decoding="async"
+              alt={`Dua jam stasiun merah tergantung di rangka peron. Papan angka di jam kiri menunjukkan nomor ${servingNow} yang sedang dilayani di ${selected.name}, dan tiket di bawahnya bernomor ${stubNumber}.`}
+            />
+            <Flap value={servingNow} />
+            <span key={stubNumber} className="stub num" aria-hidden="true">
+              {stubNumber}
+            </span>
+          </div>
           <h2 id="papan-judul" className="board__title">
             {open.length} antrean buka. Pilih satu untuk melihat jamnya.
           </h2>

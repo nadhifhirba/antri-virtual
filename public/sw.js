@@ -1,5 +1,5 @@
 // Bump VERSION whenever icons or the offline page change; they are cached until it moves.
-const VERSION = 'antri-virtual-v3';
+const VERSION = 'antri-virtual-v4';
 const SHELL = ['/', '/offline'];
 
 self.addEventListener('install', (event) => {
