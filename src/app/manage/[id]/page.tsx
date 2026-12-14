@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { minutesUntil, useQueueStore } from '@/lib/store';
+import { minutesUntil, useQueueStore, waitingCount } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
 import NextBoard from '@/components/next-board';
@@ -51,7 +51,7 @@ export default function ManageQueuePage() {
     );
   }
 
-  const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
+  const waiting = waitingCount(queue);
   const eta = minutesUntil(queue, queue.lastNumber + 1, now);
   const empty = waiting === 0;
 

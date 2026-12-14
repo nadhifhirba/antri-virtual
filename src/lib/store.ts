@@ -10,6 +10,7 @@ export type Queue = {
   estimatedWait: number;
   isActive: boolean;
   servedAt?: number;
+  released?: number[];
 };
 
 type QueueStore = {
@@ -17,6 +18,7 @@ type QueueStore = {
   createQueue: (queue: { name: string; location: string; estimatedWait: number }) => string;
   takeNumber: (id: string) => number | null;
   restoreTicket: (id: string, ticket: number) => void;
+  releaseTicket: (id: string, ticket: number) => void;
   nextCustomer: (id: string) => void;
   skipCustomer: (id: string) => void;
   resetQueue: (id: string) => void;
@@ -125,6 +127,21 @@ export const useQueueStore = create<QueueStore>()(
       ),
     }));
   },
+  releaseTicket: (id, ticket) => {
+    set((state) => ({
+      queues: state.queues.map((queue) => {
+        if (queue.id !== id || ticket <= queue.currentNumber || ticket > queue.lastNumber) return queue;
+        const released = new Set((queue.released ?? []).filter((n) => n > queue.currentNumber));
+        released.add(ticket);
+        let lastNumber = queue.lastNumber;
+        while (lastNumber > queue.currentNumber && released.has(lastNumber)) {
+          released.delete(lastNumber);
+          lastNumber -= 1;
+        }
+        return { ...queue, lastNumber, released: [...released].sort((a, b) => a - b) };
+      }),
+    }));
+  },
   nextCustomer: (id) => {
     set((state) => ({
       queues: state.queues.map((queue) => {
@@ -198,13 +215,19 @@ export const useQueueStore = create<QueueStore>()(
   ),
 );
 
+const releasedBefore = (queue: Queue, ticketNumber: number) =>
+  (queue.released ?? []).filter((n) => n > queue.currentNumber && n < ticketNumber).length;
+
+export const waitingCount = (queue: Queue) =>
+  Math.max(0, queue.lastNumber - queue.currentNumber - releasedBefore(queue, queue.lastNumber + 1));
+
 export const getQueuePosition = (queue: Queue, ticketNumber: number | null) => {
   if (!ticketNumber) return 0;
-  return Math.max(0, ticketNumber - queue.currentNumber);
+  return Math.max(0, ticketNumber - queue.currentNumber - releasedBefore(queue, ticketNumber));
 };
 
 export const minutesUntil = (queue: Queue, ticketNumber: number, now: Date | null) => {
-  const ahead = ticketNumber - queue.currentNumber;
+  const ahead = ticketNumber - queue.currentNumber - releasedBefore(queue, ticketNumber);
   if (ahead <= 0) return 0;
   const slot = queue.estimatedWait * 60000;
   const elapsed = now && queue.servedAt ? Math.min(slot, Math.max(0, now.getTime() - queue.servedAt)) : 0;

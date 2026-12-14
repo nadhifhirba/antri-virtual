@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { minutesUntil, useQueueStore, type Queue } from '@/lib/store';
+import { minutesUntil, useQueueStore, waitingCount, type Queue } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
 import StationClock, { ClockLegend } from '@/components/station-clock';
 import Time from '@/components/time';
 
-const waitingOf = (queue: Queue) => Math.max(0, queue.lastNumber - queue.currentNumber);
+const waitingOf = waitingCount;
 const codeOf = (index: number) => String.fromCharCode(65 + index);
 
 const LINKS = [{ href: '/create', label: 'Tambah antrean' }];
@@ -90,7 +90,7 @@ export default function BoardPage() {
             marks={marks}
             selectedId={selected.id}
             onSelect={(id) => pick(id)}
-            label={`Jam stasiun. Sektor merah: ${duration(eta)} dari sekarang sampai ${
+            label={`Jam stasiun. Sektor merah muda: ${duration(eta)} dari sekarang sampai ${
               mine ? `nomor kamu ${pad(mine)}` : 'nomor berikutnya'
             } di ${selected.name} dipanggil.`}
           />
@@ -115,10 +115,7 @@ export default function BoardPage() {
           <h1 id="loket-terpilih" className="readout__name">
             <span className="tag">{codeOf(selectedIndex)}</span> {selected.name}
           </h1>
-          <ClockLegend>
-            Sektor merah muda di jam: waktu tunggu sampai {mine ? 'nomor kamu' : 'giliran'}. Lebih dari 60 menit? Baca
-            pukulnya di angka besar.
-          </ClockLegend>
+          <ClockLegend>Merah muda = waktu tunggu</ClockLegend>
           {mine ? (
             <>
               <p className="readout__label">Nomor kamu</p>
@@ -173,9 +170,22 @@ export default function BoardPage() {
       </section>
 
       <section className="board" aria-labelledby="papan-judul">
-        <h2 id="papan-judul" className="board__title">
-          {open.length} antrean buka. Pilih satu untuk melihat jamnya.
-        </h2>
+        <div className="board__hero">
+          <img
+            className="board__art"
+            src="/hero-1600.webp"
+            srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
+            sizes="100vw"
+            width={1600}
+            height={900}
+            loading="eager"
+            decoding="async"
+            alt="Dua jam stasiun merah tergantung di rangka peron, satu menunjukkan nomor antrean 248, satu memantulkan rel kereta, dengan tiket bernomor 248 terselip di bawahnya."
+          />
+          <h2 id="papan-judul" className="board__title">
+            {open.length} antrean buka. Pilih satu untuk melihat jamnya.
+          </h2>
+        </div>
         <ol className="board__rows">
           {queues.map((queue) => {
             if (!queue.isActive) {

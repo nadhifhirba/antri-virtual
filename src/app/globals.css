@@ -209,12 +209,20 @@ main:focus {
   grid-area: mark;
   display: inline-flex;
   align-items: center;
+  gap: 10px;
   min-height: 44px;
-  font-weight: 800;
-  font-size: 2.5rem;
-  letter-spacing: -0.04em;
   color: var(--white);
   text-decoration: none;
+}
+
+.masthead__logo {
+  width: 40px;
+  height: 40px;
+}
+
+.masthead__word {
+  height: 1.75rem;
+  width: auto;
 }
 
 .wedge {
@@ -300,9 +308,14 @@ main:focus {
 }
 
 .readout__time--pending {
+  font-size: 4.5rem;
   color: transparent;
   -webkit-text-stroke: 3px var(--white);
   paint-order: stroke fill;
+}
+
+.readout__time--mine {
+  font-size: clamp(7.5rem, 36vw, 9rem);
 }
 
 .readout__preview {
@@ -656,10 +669,6 @@ main:focus {
   grid-column: 1 / -1;
 }
 
-.readout__time--held {
-  font-size: 4rem;
-}
-
 @media (max-width: 599px) {
   .readout .actions {
     display: grid;
@@ -730,6 +739,57 @@ main:focus {
   padding: 40px 0 48px;
   background: var(--ink);
   color: var(--white);
+}
+
+.board__hero {
+  position: relative;
+  margin: 0 var(--edge) 24px;
+  background: var(--white);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.board__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.board__hero .board__title {
+  position: absolute;
+  inset: 0 52% 0 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .board__art {
+      animation: art-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+
+    .board__hero .board__title {
+      animation: art-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+  }
+}
+
+@keyframes art-rise {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .board__title {
@@ -1078,7 +1138,7 @@ main:focus {
 }
 
 .field--short {
-  max-width: 24rem;
+  max-width: 30rem;
 }
 
 .field__hint {
@@ -1105,15 +1165,38 @@ main:focus {
 }
 
 .field__unit {
-  display: flex;
+  display: grid;
+  grid-template-columns: 6rem auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
+  min-height: 52px;
   font-weight: 800;
   font-size: 1.25rem;
 }
 
+.field__aside {
+  justify-self: start;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.field__aside:not(:empty) {
+  padding: 4px 8px;
+  background: var(--ink);
+  color: var(--white);
+}
+
 .field__unit input {
   width: 6rem;
+}
+
+.form__summary {
+  min-height: calc(2 * 1.5em);
+}
+
+.form__summary[hidden] {
+  display: block;
+  visibility: hidden;
 }
 
 .form .btn {
@@ -1199,8 +1282,13 @@ main:focus {
     display: block;
   }
 
-  .masthead__mark {
-    font-size: 3.5rem;
+  .masthead__logo {
+    width: 56px;
+    height: 56px;
+  }
+
+  .masthead__word {
+    height: 2.45rem;
   }
 
   .station .readout {
@@ -1248,8 +1336,12 @@ main:focus {
     font-size: clamp(6.75rem, 11.2vw, 11rem);
   }
 
-  .readout__time--held {
-    font-size: 5.5rem;
+  .readout__time--pending {
+    font-size: clamp(5.5rem, 8vw, 8rem);
+  }
+
+  .readout__time--mine {
+    font-size: clamp(8rem, 13.5vw, 13rem);
   }
 
   .trip {
@@ -1277,6 +1369,25 @@ main:focus {
 
   .board__title {
     font-size: 1.5rem;
+  }
+
+  .board__hero {
+    max-height: 560px;
+  }
+
+  .board__art {
+    aspect-ratio: auto;
+    max-height: 560px;
+    object-position: 100% 50%;
+  }
+
+  .board__hero .board__title {
+    align-items: center;
+    right: 56%;
+    padding: 40px;
+    font-size: clamp(1.75rem, 2.8vw, 2.75rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
   }
 
   .row,
@@ -1356,10 +1467,6 @@ main:focus {
   }
 }
 
-.readout__time.is-held {
-  opacity: 0.72;
-}
-
 body {
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
@@ -1376,6 +1483,9 @@ body {
 }
 
 /* offline page */
+.offline-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 32px; }
+.offline-brand__mark { width: 48px; height: 48px; }
+.offline-brand__word { height: 2rem; width: auto; }
 .offline-page { max-width: 34rem; margin: 0 auto; padding: max(48px, env(safe-area-inset-top)) 20px 48px; }
 .offline-page h1 { margin: 0 0 12px; text-wrap: balance; }
 .offline-page p { margin: 0 0 24px; line-height: 1.5; text-wrap: pretty; }

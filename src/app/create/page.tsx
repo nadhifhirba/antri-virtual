@@ -13,13 +13,13 @@ const SAMPLE_QUEUE = 10;
 
 function minutesError(raw: string) {
   const text = raw.trim();
-  if (text === '') return 'Isi menit per orang, misalnya 8.';
+  if (text === '') return 'Isi angka, misalnya 8.';
   const value = Number(text);
-  if (!Number.isFinite(value)) return 'Tulis angka saja, tanpa huruf.';
-  if (!Number.isInteger(value)) return 'Pakai bilangan bulat, tanpa koma.';
-  if (value === 0) return 'Nol tidak masuk akal. Isi 1 sampai 120 menit.';
-  if (value < 0) return 'Tidak boleh negatif. Isi 1 sampai 120 menit.';
-  if (value > 120) return 'Terlalu besar. Satu orang paling lama 120 menit.';
+  if (!Number.isFinite(value)) return 'Angka saja, tanpa huruf.';
+  if (!Number.isInteger(value)) return 'Bilangan bulat saja.';
+  if (value === 0) return 'Isi 1 sampai 120.';
+  if (value < 0) return 'Tidak boleh negatif.';
+  if (value > 120) return 'Paling lama 120 menit.';
   return '';
 }
 
@@ -90,11 +90,9 @@ export default function CreateQueuePage() {
         </h1>
         <ClockLegend>Sektor merah muda di jam: lama {SAMPLE_QUEUE}&nbsp;orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
         <p className="readout__label">
-          {waitError
-            ? `Dengan ${perPerson} menit per orang, ${SAMPLE_QUEUE} orang yang datang sekarang selesai dipanggil pukul`
-            : <>Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul</>}
+          Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul
         </p>
-        <p className={waitError ? 'readout__time num is-held' : 'readout__time num'} aria-live="polite">
+        <p className="readout__time num" aria-live="polite">
           <Time value={callTime(now, sampleWait)} />
         </p>
 
@@ -154,7 +152,7 @@ export default function CreateQueuePage() {
                 inputMode="numeric"
                 autoComplete="off"
                 aria-invalid={Boolean(waitError)}
-                aria-describedby={waitError ? 'e-wait' : 'h-wait'}
+                aria-describedby={waitError ? 'e-wait h-wait' : 'h-wait'}
                 value={estimatedWait}
                 onChange={(event) => {
                   setEstimatedWait(event.target.value);
@@ -162,22 +160,17 @@ export default function CreateQueuePage() {
                 }}
               />
               <span aria-hidden="true">menit</span>
-            </div>
-            {waitError ? (
-              <p id="e-wait" className="field__error" role="alert">
+              <span id="e-wait" className="field__aside" role="alert">
                 {waitError}
-              </p>
-            ) : (
-              <p id="h-wait" className="field__hint">
-                Rata-rata lama satu orang dilayani, 1 sampai 120&nbsp;menit.
-              </p>
-            )}
-          </div>
-          {started ? (
-            <p id="why-off" className="field__hint">
-              {summary}
+              </span>
+            </div>
+            <p id="h-wait" className="field__hint">
+              Rata-rata lama satu orang dilayani, 1 sampai 120&nbsp;menit.
             </p>
-          ) : null}
+          </div>
+          <p id="why-off" className="field__hint form__summary" hidden={!started}>
+            {summary}
+          </p>
           <button type="submit" className="btn btn--ink" disabled={Boolean(blocker)} aria-describedby={started ? 'why-off' : undefined}>
             Simpan antrean
           </button>

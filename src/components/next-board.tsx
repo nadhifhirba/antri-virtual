@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { minutesUntil, type Queue } from '@/lib/store';
+import { getQueuePosition, minutesUntil, waitingCount, type Queue } from '@/lib/store';
 import { callTime, duration, pad } from '@/lib/clock';
 import Time from '@/components/time';
 
@@ -14,12 +14,16 @@ type NextBoardProps = {
 const MAX_ROWS = 4;
 
 export default function NextBoard({ queue, now, mine, showServing = true, children }: NextBoardProps) {
-  const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
+  const waiting = waitingCount(queue);
   const holding = Boolean(mine && mine > queue.currentNumber);
-  const ahead = holding && mine ? mine - queue.currentNumber - 1 : 0;
-  const upto = Math.min(queue.lastNumber + 1, queue.currentNumber + MAX_ROWS);
+  const ahead = holding && mine ? getQueuePosition(queue, mine) - 1 : 0;
+  const released = new Set(queue.released ?? []);
   const numbers: number[] = [];
-  for (let n = queue.currentNumber + 1; n <= upto; n += 1) numbers.push(n);
+  let upto = queue.currentNumber;
+  for (let n = queue.currentNumber + 1; n <= queue.lastNumber + 1 && numbers.length < MAX_ROWS; n += 1) {
+    upto = n;
+    if (!released.has(n)) numbers.push(n);
+  }
   const hasGap = Boolean(mine && mine > upto + 1 && mine > queue.currentNumber);
   if (mine && mine > upto && mine > queue.currentNumber) numbers.push(mine);
 

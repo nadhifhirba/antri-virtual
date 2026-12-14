@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Wedge from '@/components/wedge';
 import { wib } from '@/lib/clock';
 
@@ -24,24 +24,36 @@ const CENTER = 500;
 const SECTOR_R = 165;
 const SECTOR_C = 2 * Math.PI * SECTOR_R;
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
-const LEVELS = [0.93, 1.07];
-const CROWDED_DEG = 9;
+const RING = 0.93;
+const CHIP_GAP = 8;
 
 function dayMinutes(now: Date) {
   const { hours, minutes, seconds } = wib(now);
   return hours * 60 + minutes + seconds / 60;
 }
 
-function placeMarks(now: Date, marks: ClockMark[]) {
+function placeMarks(now: Date, marks: ClockMark[], size: number) {
   const start = dayMinutes(now);
+  const radius = Math.max(1, size / 2);
+  const chip = 52;
+  const step = (chip + CHIP_GAP) / radius;
+  const crowdedDeg = (((chip + CHIP_GAP) / (radius * RING)) * 180) / Math.PI;
   const placed = marks
     .map((mark) => ({ ...mark, angle: ((start + mark.minutes) % 720) * 0.5 }))
     .sort((a, b) => a.angle - b.angle);
-  let level = 0;
-  return placed.map((mark, index) => {
-    const prev = placed[index - 1];
-    level = prev && mark.angle - prev.angle < CROWDED_DEG ? (level + 1) % LEVELS.length : 0;
-    const r = LEVELS[level];
+  const levels: number[][] = [];
+  return placed.map((mark) => {
+    const near = (angle: number) => {
+      const apart = Math.abs(angle - mark.angle) % 360;
+      return Math.min(apart, 360 - apart) < crowdedDeg;
+    };
+    let level = levels.findIndex((angles) => !angles.some(near));
+    if (level === -1) {
+      levels.push([]);
+      level = levels.length - 1;
+    }
+    levels[level].push(mark.angle);
+    const r = RING + (level % 2 === 0 ? level / 2 : -(level + 1) / 2) * step;
     const rad = (mark.angle * Math.PI) / 180;
     return { ...mark, x: 50 + Math.sin(rad) * r * 50, y: 50 - Math.cos(rad) * r * 50 };
   });
@@ -58,6 +70,16 @@ export function ClockLegend({ children }: { children: ReactNode }) {
 
 export default function StationClock({ now, marks, selectedId, onSelect, label, depart }: StationClockProps) {
   const [sweepDelay, setSweepDelay] = useState<string | null>(null);
+  const [size, setSize] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect.width));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const at = new Date();
@@ -77,7 +99,7 @@ export default function StationClock({ now, marks, selectedId, onSelect, label, 
   } as CSSProperties;
 
   return (
-    <div className={now ? 'clock is-live' : 'clock'} style={style}>
+    <div ref={boxRef} className={now ? 'clock is-live' : 'clock'} style={style}>
       <svg viewBox="0 0 1000 1000" role="img" aria-label={label} className="clock__svg">
         <circle className="clock__face" cx={CENTER} cy={CENTER} r="492" />
         <circle
@@ -126,9 +148,9 @@ export default function StationClock({ now, marks, selectedId, onSelect, label, 
         <circle className="clock__hub" cx={CENTER} cy={CENTER} r="12" aria-hidden="true" />
       </svg>
 
-      {now && onSelect ? (
+      {now && onSelect && size > 0 ? (
         <div className="clock__marks" role="group" aria-label="Pilih loket langsung di jam">
-          {placeMarks(now, marks).map((mark) => (
+          {placeMarks(now, marks, size).map((mark) => (
             <button
               key={mark.id}
               type="button"

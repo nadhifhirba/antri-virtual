@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { getQueuePosition, minutesUntil, useQueueStore } from '@/lib/store';
+import { getQueuePosition, minutesUntil, useQueueStore, waitingCount } from '@/lib/store';
 import { callTime, duration, pad, useNow } from '@/lib/clock';
 import Masthead from '@/components/masthead';
 import NextBoard from '@/components/next-board';
@@ -18,6 +18,7 @@ export default function QueuePage() {
   const queue = useQueueStore((state) => state.queues.find((item) => item.id === queueId));
   const takeNumber = useQueueStore((state) => state.takeNumber);
   const restoreTicket = useQueueStore((state) => state.restoreTicket);
+  const releaseTicket = useQueueStore((state) => state.releaseTicket);
   const [ticketNumber, setTicketNumber] = useState<number | null>(null);
   const [released, setReleased] = useState(false);
   const [stamped, setStamped] = useState(false);
@@ -63,6 +64,7 @@ export default function QueuePage() {
 
   const handleRelease = () => {
     if (!queue) return;
+    if (ticketNumber) releaseTicket(queue.id, ticketNumber);
     window.localStorage.removeItem(`antri-ticket-${queue.id}`);
     window.localStorage.removeItem(`antri-jalan-${queue.id}`);
     setTravel(null);
@@ -115,7 +117,7 @@ export default function QueuePage() {
     );
   }
 
-  const waiting = Math.max(0, queue.lastNumber - queue.currentNumber);
+  const waiting = waitingCount(queue);
   const queueEta = minutesUntil(queue, queue.lastNumber + 1, now);
   const position = ticketNumber ? getQueuePosition(queue, ticketNumber) : 0;
   const ahead = Math.max(0, position - 1);
@@ -169,8 +171,7 @@ export default function QueuePage() {
           <p
             className={[
               'readout__time num',
-              ticketNumber ? '' : 'readout__time--pending',
-              planning ? 'readout__time--held' : '',
+              ticketNumber ? 'readout__time--mine' : 'readout__time--pending',
               stamped ? 'is-stamped' : '',
             ].join(' ')}
           >
