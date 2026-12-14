@@ -229,7 +229,7 @@ export default function BoardPage() {
                       <Time value={callTime(now, queueEta)} />
                     </span>
                     <span className="row__unit">{duration(queueEta)}</span>
-                    <span className="row__state">
+                    <span className={tickets[queue.id] || active ? 'row__state row__state--note' : 'row__state'}>
                       {tickets[queue.id] ? `Nomor kamu ${pad(tickets[queue.id])}` : active ? 'Dipilih' : 'Pilih'}
                     </span>
                   </span>

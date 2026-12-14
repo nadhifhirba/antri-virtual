@@ -61,6 +61,8 @@ export default function CreateQueuePage() {
     event.preventDefault();
     if (blocker) {
       setTouched({ name: true, location: true });
+      const first = nameError ? 'name' : locationError ? 'location' : 'estimatedWait';
+      event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
     const id = createQueue({
@@ -171,7 +173,7 @@ export default function CreateQueuePage() {
           <p id="why-off" className="field__hint form__summary" hidden={!started}>
             {summary}
           </p>
-          <button type="submit" className="btn btn--ink" disabled={Boolean(blocker)} aria-describedby={started ? 'why-off' : undefined}>
+          <button type="submit" className="btn btn--ink" aria-describedby={started ? 'why-off' : undefined}>
             Simpan antrean
           </button>
           <Link href="/" className="btn btn--quiet form__cancel">

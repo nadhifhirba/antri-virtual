@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Sedang offline · Peron' };
 
 export default function OfflinePage() {
   return (
-    <main className="offline-page">
+    <div className="offline-page">
       <p className="offline-brand">
         <Mark className="offline-brand__mark" />
         <Wordmark className="offline-brand__word" title="Peron" />
@@ -20,6 +20,6 @@ export default function OfflinePage() {
           Coba lagi
         </a>
       </div>
-    </main>
+    </div>
   );
 }

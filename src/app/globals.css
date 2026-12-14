@@ -1040,6 +1040,11 @@ main:focus {
   white-space: nowrap;
 }
 
+.row__state--note {
+  justify-content: flex-start;
+  border-color: transparent;
+}
+
 .row__unit {
   letter-spacing: 0;
   font-size: 1.125rem;
