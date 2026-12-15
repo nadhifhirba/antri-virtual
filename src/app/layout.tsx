@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { SwRegister } from '@/components/sw-register';
 import type { ReactNode } from 'react';
-import { Overpass } from 'next/font/google';
+import localFont from 'next/font/local';
 import NowProvider from '@/components/now-provider';
 import './globals.css';
 
-const overpass = Overpass({
-  subsets: ['latin'],
-  weight: ['400', '800'],
+const overpass = localFont({
+  src: './fonts/overpass-latin-wght-normal.woff2',
+  weight: '100 900',
   variable: '--font-overpass',
   display: 'swap',
 });
