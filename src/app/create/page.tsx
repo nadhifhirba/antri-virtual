@@ -77,7 +77,7 @@ export default function CreateQueuePage() {
     <section className="station station--form" aria-labelledby="buka-judul">
       <Masthead links={[{ href: '/', label: 'Papan antrean' }]} />
 
-      <div className="station__clock">
+      <div className="station__clock" data-stale={waitError ? 'true' : undefined}>
         <StationClock
           now={now}
           marks={[{ id: 'contoh', code: '', minutes: sampleWait, label: 'Contoh' }]}
@@ -94,9 +94,10 @@ export default function CreateQueuePage() {
         <p className="readout__label">
           Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul
         </p>
-        <p className="readout__time num" aria-live="polite">
+        <p className="readout__time num" aria-live="polite" data-stale={waitError ? 'true' : undefined}>
           <Time value={callTime(now, sampleWait)} />
         </p>
+        {waitError ? <p className="readout__line readout__stale">Jam ini menunggu menit per orang yang benar.</p> : null}
 
         <form onSubmit={handleSubmit} className="form" noValidate>
           <div className="field">

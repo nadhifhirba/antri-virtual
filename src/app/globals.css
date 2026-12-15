@@ -353,10 +353,6 @@ main:focus {
   margin-top: 24px;
 }
 
-.readout__manage {
-  margin-top: 12px;
-}
-
 .readout__saved {
   margin-top: 16px;
   max-width: 36ch;
@@ -762,8 +758,7 @@ main:focus {
 .board__hero {
   position: relative;
   margin: 0 var(--edge) 24px;
-  background: #fcf9f3;
-  color: var(--ink);
+  color: var(--white);
   overflow: hidden;
 }
 
@@ -1133,6 +1128,16 @@ main:focus {
   color: var(--quiet);
 }
 
+.slots__dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-inline: 0.5em 0.2em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.25em;
+}
+
 .slots li.is-mine .slots__note {
   color: var(--ink);
 }
@@ -1179,6 +1184,18 @@ main:focus {
   padding: 24px var(--edge) 0;
   color: var(--quiet);
   font-size: 1.125rem;
+}
+
+[data-stale="true"] {
+  opacity: 0.35;
+}
+
+.readout__stale {
+  font-weight: 800;
+}
+
+.board__note .link {
+  color: var(--white);
 }
 
 /* form on the red field */

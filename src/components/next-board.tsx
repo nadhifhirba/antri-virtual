@@ -57,7 +57,15 @@ export default function NextBoard({ queue, now, mine, showServing = true, childr
                   <span className="num slots__time">
                     <Time value={callTime(now, wait)} />
                   </span>
-                  <span className="slots__note">{notes.join(' \u00b7 ')}</span>
+                  <span className="slots__note">
+                    {notes.map((note, i) => (
+                      <span key={note}>
+                        {i > 0 ? <span className="slots__dot" aria-hidden="true" /> : null}
+                        {i > 0 ? ' ' : ''}
+                        {note}
+                      </span>
+                    ))}
+                  </span>
                 </li>
               );
             })}

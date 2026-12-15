@@ -168,9 +168,6 @@ export default function BoardPage() {
               </Link>
             </>
           )}
-          <Link href={`/manage/${selected.id}`} className="link readout__manage">
-            Kelola antrean {codeOf(selectedIndex)} (petugas loket)
-          </Link>
         </div>
       </section>
 
@@ -198,7 +195,7 @@ export default function BoardPage() {
           </h2>
         </div>
         <ol className="board__rows">
-          {queues.map((queue) => {
+          {[...open].sort((a, b) => etaOf(a) - etaOf(b)).concat(queues.filter((queue) => !queue.isActive)).map((queue) => {
             if (!queue.isActive) {
               return (
                 <li key={queue.id}>
@@ -238,6 +235,12 @@ export default function BoardPage() {
             );
           })}
         </ol>
+        <p className="board__note">
+          Petugas loket?{' '}
+          <Link href={`/manage/${selected.id}`} className="link">
+            Kelola antrean {codeOf(selectedIndex)}
+          </Link>
+        </p>
       </section>
     </>
   );
