@@ -97,10 +97,11 @@ export default function BoardPage() {
               mine ? `nomor kamu ${pad(mine)}` : 'nomor berikutnya'
             } di ${selected.name} dipanggil.`}
           />
+          <p className="station__key">Huruf di tepi jam: pukul giliranmu di tiap antrean. Tekan hurufnya untuk memilih.</p>
         </div>
 
         <div className="chips" role="group" aria-label="Pilih antrean">
-          {marks.map((mark) => (
+          {[...marks].sort((a, b) => a.minutes - b.minutes).map((mark) => (
             <button
               key={mark.id}
               type="button"

@@ -90,14 +90,16 @@ export default function CreateQueuePage() {
         <h1 id="buka-judul" className="readout__name">
           Tambah antrean
         </h1>
-        <ClockLegend>Sektor merah muda di jam: lama {SAMPLE_QUEUE}&nbsp;orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
-        <p className="readout__label">
-          Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul
-        </p>
-        <p className="readout__time num" aria-live="polite" data-stale={waitError ? 'true' : undefined}>
-          <Time value={callTime(now, sampleWait)} />
-        </p>
-        {waitError ? <p className="readout__line readout__stale">Jam ini menunggu menit per orang yang benar.</p> : null}
+        <div className="readout__sample">
+          <ClockLegend>Sektor merah muda di jam: lama {SAMPLE_QUEUE}&nbsp;orang menunggu sampai yang terakhir dipanggil.</ClockLegend>
+          <p className="readout__label">
+            Jika {SAMPLE_QUEUE}&nbsp;orang datang sekarang, yang terakhir dipanggil pukul
+          </p>
+          <p className="readout__time num" aria-live="polite" data-stale={waitError ? 'true' : undefined}>
+            <Time value={callTime(now, sampleWait)} />
+          </p>
+          {waitError ? <p className="readout__line readout__stale">Jam ini menunggu menit per orang yang benar.</p> : null}
+        </div>
 
         <form onSubmit={handleSubmit} className="form" noValidate>
           <div className="field">
@@ -168,7 +170,7 @@ export default function CreateQueuePage() {
               </span>
             </div>
             <p id="h-wait" className="field__hint">
-              Rata-rata lama satu orang dilayani, 1 sampai 120&nbsp;menit.
+              {waitError ? 'Rata-rata lama satu orang dilayani.' : <>Rata-rata lama satu orang dilayani, 1 sampai 120&nbsp;menit.</>}
             </p>
           </div>
           <p id="why-off" className="field__hint form__summary" hidden={!started}>
