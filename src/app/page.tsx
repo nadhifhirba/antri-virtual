@@ -73,7 +73,7 @@ export default function BoardPage() {
     id: queue.id,
     code: codeOf(index),
     minutes: etaOf(queue),
-    label: `Antrean ${codeOf(index)}, ${queue.name}, ${tickets[queue.id] ? `nomor kamu ${pad(tickets[queue.id])} dipanggil` : 'giliranmu'} sekitar pukul ${callTime(now, etaOf(queue))}`,
+    label: `${codeOf(index)}, pukul ${callTime(now, etaOf(queue))}, ${queue.name}${tickets[queue.id] ? `, nomor kamu ${pad(tickets[queue.id])}` : ''}`,
   }));
   const nextNumber = pad(selected.lastNumber + 1);
   const mine = tickets[selected.id];
@@ -191,9 +191,10 @@ export default function BoardPage() {
               {stubNumber}
             </span>
           </div>
-          <h2 id="papan-judul" className="board__title">
-            {open.length} antrean buka. Pilih satu untuk melihat jamnya.
-          </h2>
+          <div className="board__title">
+            <h2 id="papan-judul">{open.length} antrean buka. Pilih satu untuk melihat jamnya.</h2>
+            <p className="board__help">Pukul di tiap baris adalah perkiraan giliranmu kalau ambil nomor sekarang. Antrean tercepat ada di atas.</p>
+          </div>
         </div>
         <ol className="board__rows">
           {[...open].sort((a, b) => etaOf(a) - etaOf(b)).concat(queues.filter((queue) => !queue.isActive)).map((queue) => {

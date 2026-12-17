@@ -31,6 +31,7 @@ export default function CreateQueuePage() {
   const [estimatedWait, setEstimatedWait] = useState('8');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [lastGood, setLastGood] = useState(8);
+  const [announce, setAnnounce] = useState('');
   const now = useNow();
 
   const touch = (field: string) => setTouched((state) => ({ ...state, [field]: true }));
@@ -61,6 +62,7 @@ export default function CreateQueuePage() {
     event.preventDefault();
     if (blocker) {
       setTouched({ name: true, location: true });
+      setAnnounce((said) => (said === summary ? `${summary}\u00a0` : summary));
       const first = nameError ? 'name' : locationError ? 'location' : 'estimatedWait';
       event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
@@ -165,18 +167,25 @@ export default function CreateQueuePage() {
                 }}
               />
               <span aria-hidden="true">menit</span>
-              <span id="e-wait" className="field__aside" role="alert">
-                {waitError}
-              </span>
+              {waitError ? (
+                <span id="e-wait" className="field__aside" role="alert">
+                  {waitError}
+                </span>
+              ) : null}
             </div>
             <p id="h-wait" className="field__hint">
               {waitError ? 'Rata-rata lama satu orang dilayani.' : <>Rata-rata lama satu orang dilayani, 1 sampai 120&nbsp;menit.</>}
             </p>
           </div>
-          <p id="why-off" className="field__hint form__summary" hidden={!started}>
-            {summary}
+          {started && blocker ? (
+            <p id="why-off" className="field__hint form__summary">
+              {summary}
+            </p>
+          ) : null}
+          <p className="sr-only" role="alert" aria-live="assertive">
+            {announce}
           </p>
-          <button type="submit" className="btn btn--ink" aria-describedby={started ? 'why-off' : undefined}>
+          <button type="submit" className="btn btn--ink" aria-describedby={started && blocker ? 'why-off' : undefined}>
             Simpan antrean
           </button>
           <Link href="/" className="btn btn--quiet form__cancel">
