@@ -1736,3 +1736,39 @@ body {
     letter-spacing: 0;
   }
 }
+
+@media (max-width: 599px) {
+  .board__hero {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .board__hero .board__title {
+    position: static;
+    padding: 0 0 16px;
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+
+  .board__frame {
+    width: 160%;
+    margin-left: -60%;
+  }
+}
+
+@media (max-width: 959px) {
+  .row__wait {
+    flex-wrap: nowrap;
+  }
+
+  .row__state {
+    min-width: 5rem;
+  }
+
+  .row__state--note {
+    min-width: 0;
+    white-space: normal;
+    text-align: right;
+    justify-content: flex-end;
+  }
+}
