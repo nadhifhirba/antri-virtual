@@ -246,7 +246,9 @@ export default function QueuePage() {
                     <Time value={callTime(now, leaveIn ?? 0)} />
                   </span>
                   <span className="trip__note">
-                    {duration(leaveIn ?? 0)} lagi. Segitiga hitam di jam menandai waktu berangkat.
+                    {duration(leaveIn ?? 0)} lagi, tepat pukul&nbsp;
+                    <span className="num">{callTime(now, leaveIn ?? 0)}</span>. Nomor kamu dipanggil sekitar pukul&nbsp;
+                    <span className="num">{callTime(now, ticketEta)}</span>.
                   </span>
                 </p>
               )}

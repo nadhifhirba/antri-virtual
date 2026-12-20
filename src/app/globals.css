@@ -195,9 +195,26 @@ main:focus {
 .chips {
   order: 2;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
   margin-top: -8px;
+}
+
+.chips .chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  min-height: 56px;
+  padding: 4px 8px;
+  line-height: 1.05;
+}
+
+.chip__time {
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .chip {
@@ -1753,6 +1770,15 @@ body {
   .board__frame {
     width: 160%;
     margin-left: -60%;
+  }
+
+  .board__help {
+    display: block;
+    margin: 8px 0 0;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
   }
 }
 

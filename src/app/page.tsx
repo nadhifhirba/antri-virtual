@@ -75,6 +75,7 @@ export default function BoardPage() {
     minutes: etaOf(queue),
     label: `${codeOf(index)}, pukul ${callTime(now, etaOf(queue))}, ${queue.name}${tickets[queue.id] ? `, nomor kamu ${pad(tickets[queue.id])}` : ''}`,
   }));
+  const example = marks.find((mark) => mark.id !== selected.id) ?? marks[0];
   const nextNumber = pad(selected.lastNumber + 1);
   const mine = tickets[selected.id];
   const mineEta = eta;
@@ -97,7 +98,13 @@ export default function BoardPage() {
               mine ? `nomor kamu ${pad(mine)}` : 'nomor berikutnya'
             } di ${selected.name} dipanggil.`}
           />
-          <p className="station__key">Huruf di tepi jam: pukul giliranmu di tiap antrean. Tekan hurufnya untuk memilih.</p>
+          <p className="station__key">
+            Tiap huruf di tepi jam adalah satu antrean, diletakkan di pukul gilirannya. Contoh:{' '}
+            <span className="num">
+              {example.code} dipanggil <Time value={callTime(now, example.minutes)} />
+            </span>
+            . Tekan hurufnya untuk memilih.
+          </p>
         </div>
 
         <div className="chips" role="group" aria-label="Pilih antrean">
@@ -110,7 +117,10 @@ export default function BoardPage() {
               aria-label={mark.label}
               onClick={() => pick(mark.id)}
             >
-              {mark.code}
+              <span className="chip__code">{mark.code}</span>
+              <span className="chip__time num" aria-hidden="true">
+                <Time value={callTime(now, mark.minutes)} />
+              </span>
             </button>
           ))}
         </div>
@@ -219,7 +229,12 @@ export default function BoardPage() {
             const active = queue.id === selected.id;
             return (
               <li key={queue.id}>
-                <button type="button" className="row" aria-pressed={active} onClick={() => pick(queue.id, true)}>
+                <button
+                  type="button"
+                  className="row"
+                  aria-pressed={active}
+                  onClick={() => pick(queue.id, true)}
+                >
                   <span className="row__code tag">{codeOf(index)}</span>
                   <span className="row__name">{queue.name}</span>
                   <span className="row__place">{queue.location}</span>
@@ -228,7 +243,10 @@ export default function BoardPage() {
                       <Time value={callTime(now, queueEta)} />
                     </span>
                     <span className="row__unit">{duration(queueEta)}</span>
-                    <span className={tickets[queue.id] || active ? 'row__state row__state--note' : 'row__state'}>
+                    <span
+                      className={tickets[queue.id] || active ? 'row__state row__state--note' : 'row__state'}
+                      aria-hidden={tickets[queue.id] ? undefined : true}
+                    >
                       {tickets[queue.id] ? `Nomor kamu ${pad(tickets[queue.id])}` : active ? 'Dipilih' : 'Pilih'}
                     </span>
                   </span>
