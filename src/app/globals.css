@@ -391,7 +391,7 @@ main:focus {
   margin-top: 8px;
   max-width: 36ch;
   font-size: 1rem;
-  color: rgb(255 252 251 / 0.85);
+  color: var(--white);
 }
 
 .readout__line {
