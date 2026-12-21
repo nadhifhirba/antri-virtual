@@ -26,6 +26,7 @@ const SECTOR_C = 2 * Math.PI * SECTOR_R;
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
 const RING = 0.93;
 const CHIP_GAP = 8;
+const NUDGE = 16;
 
 function dayMinutes(now: Date) {
   const { hours, minutes, seconds } = wib(now);
@@ -42,6 +43,7 @@ function placeMarks(now: Date, marks: ClockMark[], size: number) {
     .map((mark) => ({ ...mark, angle: ((start + mark.minutes) % 720) * 0.5 }))
     .sort((a, b) => a.angle - b.angle);
   const levels: number[][] = [];
+  const done: { x: number; y: number }[] = [];
   return placed.map((mark) => {
     const near = (angle: number) => {
       const apart = Math.abs(angle - mark.angle) % 360;
@@ -53,8 +55,15 @@ function placeMarks(now: Date, marks: ClockMark[], size: number) {
       level = levels.length - 1;
     }
     levels[level].push(mark.angle);
-    const r = RING + (level % 2 === 0 ? level / 2 : -(level + 1) / 2) * step;
+    let r = RING + (level % 2 === 0 ? level / 2 : -(level + 1) / 2) * step;
     const rad = (mark.angle * Math.PI) / 180;
+    const at = (ring: number) => ({ x: Math.sin(rad) * ring * radius, y: -Math.cos(rad) * ring * radius });
+    const clear = (ring: number) => {
+      const p = at(ring);
+      return done.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= chip + CHIP_GAP);
+    };
+    for (let push = 0; push < NUDGE && !clear(r); push += 2) r += 2 / radius;
+    done.push(at(r));
     return { ...mark, x: 50 + Math.sin(rad) * r * 50, y: 50 - Math.cos(rad) * r * 50 };
   });
 }
