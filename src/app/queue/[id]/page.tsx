@@ -174,7 +174,7 @@ export default function QueuePage() {
             depart={planning && travel ? Math.max(0, leaveIn ?? 0) : undefined}
             label={`Jam stasiun. Sektor merah muda: ${duration(dialMinutes)} dari sekarang sampai ${
               ticketNumber ? 'nomor kamu' : 'nomor baru'
-            } dipanggil.`}
+            } dipanggil.${planning && travel && leaveIn !== null ? ` Segitiga di tepi jam: berangkat ${leaveNow ? 'sekarang' : callTime(now, Math.max(0, leaveIn))}.` : ''}`}
           />
         </div>
 
@@ -246,9 +246,7 @@ export default function QueuePage() {
                     <Time value={callTime(now, leaveIn ?? 0)} />
                   </span>
                   <span className="trip__note">
-                    {`${duration(leaveIn ?? 0)} lagi, tepat pukul\u00a0`}
-                    <span className="num">{callTime(now, leaveIn ?? 0)}</span>
-                    {'. Nomor kamu dipanggil sekitar pukul\u00a0'}
+                    {`${duration(leaveIn ?? 0)} lagi. Nomor kamu dipanggil sekitar pukul\u00a0`}
                     <span className="num">{callTime(now, ticketEta)}</span>.
                   </span>
                 </p>
