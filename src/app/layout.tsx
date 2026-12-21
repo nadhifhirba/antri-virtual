@@ -14,7 +14,7 @@ const overpass = localFont({
 
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Peron', statusBarStyle: 'default' },
-  icons: { apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }], apple: '/icons/apple-touch-icon.png' },
   title: 'Peron, antrean loket dari rumah',
   description:
     'Peron menunjukkan jam panggilan tiap loket layanan publik. Ambil nomor dari rumah, berangkat saat jarum mendekat.',
