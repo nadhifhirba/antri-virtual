@@ -244,7 +244,7 @@ export default function BoardPage() {
                     </span>
                     <span className="row__unit">{duration(queueEta)}</span>
                     <span
-                      className={tickets[queue.id] || active ? 'row__state row__state--note' : 'row__state'}
+                      className={tickets[queue.id] ? 'row__state row__state--note' : 'row__state'}
                       aria-hidden={tickets[queue.id] ? undefined : true}
                     >
                       {tickets[queue.id] ? `Nomor kamu ${pad(tickets[queue.id])}` : active ? 'Dipilih' : 'Pilih'}
