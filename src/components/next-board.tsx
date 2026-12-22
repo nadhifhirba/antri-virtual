@@ -50,7 +50,7 @@ export default function NextBoard({ queue, now, mine, showServing = true, childr
                 <li key={n} className={own ? 'is-mine' : undefined}>
                   {own && hasGap ? (
                     <span className="slots__gap">
-                      {pad(upto + 1)} sampai {pad(n - 1)} menyusul
+                      {upto + 1 === n - 1 ? pad(n - 1) : `${pad(upto + 1)} sampai ${pad(n - 1)}`} menyusul
                     </span>
                   ) : null}
                   <span className="num slots__ticket">{pad(n)}</span>

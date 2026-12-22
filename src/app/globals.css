@@ -98,7 +98,6 @@ main:focus {
 }
 
 .tag--off {
-  border-style: dashed;
   opacity: 0.6;
 }
 
@@ -1460,7 +1459,7 @@ main:focus {
   .station__key {
     display: block;
     max-width: 44ch;
-    margin-top: 12px;
+    margin-top: 10px;
     font-size: 1.125rem;
     line-height: 1.3;
   }

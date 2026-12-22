@@ -149,7 +149,7 @@ export default function QueuePage() {
 
   const nbsp = (text: string) => text.replace(/ ([^ ]+)$/, '\u00a0$1');
   let status = !queue.isActive
-    ? 'Antrean ini tutup. Nomor baru dibagikan lagi saat antrean dibuka.'
+    ? 'Antrean ini tutup. Buka lagi besok pukul 08.00, nomor baru dibagikan saat itu.'
     : waiting === 0
       ? 'Tidak ada yang menunggu. Kalau kamu ambil nomor sekarang, kamu langsung berikutnya.'
       : `${waiting}\u00a0orang menunggu. Kalau kamu ambil nomor sekarang, giliranmu sekitar pukul ${callTime(now, queueEta)}.`;
@@ -246,7 +246,7 @@ export default function QueuePage() {
                     <Time value={callTime(now, leaveIn ?? 0)} />
                   </span>
                   <span className="trip__note">
-                    {`${duration(leaveIn ?? 0, now)} lagi. Nomor kamu dipanggil sekitar pukul\u00a0`}
+                    {`Segitiga di jam menandai pukul ini, ${duration(leaveIn ?? 0, now)} lagi. Nomor kamu dipanggil sekitar pukul\u00a0`}
                     <span className="num">{callTime(now, ticketEta)}</span>.
                   </span>
                 </p>
