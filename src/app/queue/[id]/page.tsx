@@ -158,7 +158,7 @@ export default function QueuePage() {
     if (called) status = 'Nomor kamu sudah dipanggil. Menuju loket sekarang.';
     else if (position === 1) status = 'Kamu berikutnya. Berangkat sekarang.';
     else if (position === 2) status = 'Hampir giliranmu: satu orang di depanmu. Mulai berangkat.';
-    else status = `${ahead}\u00a0orang di\u00a0depanmu, ${duration(ticketEta)}.`;
+    else status = `${ahead}\u00a0orang di\u00a0depanmu, ${duration(ticketEta, now)}.`;
   }
   status = nbsp(status);
 
@@ -172,7 +172,7 @@ export default function QueuePage() {
             now={now}
             marks={[{ id: queue.id, code: '', minutes: dialMinutes, label: queue.name }]}
             depart={planning && travel ? Math.max(0, leaveIn ?? 0) : undefined}
-            label={`Jam stasiun. Sektor merah muda: ${duration(dialMinutes)} dari sekarang sampai ${
+            label={`Jam stasiun. Sektor merah muda: ${duration(dialMinutes, now)} dari sekarang sampai ${
               ticketNumber ? 'nomor kamu' : 'nomor baru'
             } dipanggil.${planning && travel && leaveIn !== null ? ` Segitiga di tepi jam: berangkat ${leaveNow ? 'sekarang' : callTime(now, Math.max(0, leaveIn))}.` : ''}`}
           />
@@ -246,7 +246,7 @@ export default function QueuePage() {
                     <Time value={callTime(now, leaveIn ?? 0)} />
                   </span>
                   <span className="trip__note">
-                    {`${duration(leaveIn ?? 0)} lagi. Nomor kamu dipanggil sekitar pukul\u00a0`}
+                    {`${duration(leaveIn ?? 0, now)} lagi. Nomor kamu dipanggil sekitar pukul\u00a0`}
                     <span className="num">{callTime(now, ticketEta)}</span>.
                   </span>
                 </p>

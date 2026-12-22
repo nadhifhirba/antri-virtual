@@ -4,8 +4,14 @@ export const NowContext = createContext<number | null>(null);
 
 export const pad = (value: number) => String(value).padStart(3, '0');
 
-export function duration(value: number) {
-  const minutes = Math.ceil(value);
+export function waitMinutes(value: number, now?: Date | null) {
+  if (!now) return Math.ceil(value);
+  const start = Math.floor(now.getTime() / 60000);
+  return Math.max(0, Math.floor((now.getTime() + value * 60000) / 60000) - start);
+}
+
+export function duration(value: number, now?: Date | null) {
+  const minutes = waitMinutes(value, now);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   if (hours === 0) return `${rest}\u00a0menit`;

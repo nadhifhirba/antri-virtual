@@ -44,7 +44,7 @@ export default function NextBoard({ queue, now, mine, showServing = true, childr
               const notes = [
                 own ? 'Nomor kamu' : '',
                 fresh ? 'Belum diambil' : '',
-                n === queue.currentNumber + 1 ? `Berikutnya, ${duration(wait)} lagi` : `${duration(wait)} lagi`,
+                n === queue.currentNumber + 1 ? `Berikutnya, ${duration(wait, now)} lagi` : `${duration(wait, now)} lagi`,
               ].filter(Boolean);
               return (
                 <li key={n} className={own ? 'is-mine' : undefined}>

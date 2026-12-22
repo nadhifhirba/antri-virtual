@@ -1583,9 +1583,11 @@ main:focus {
   }
 
   .row__wait {
+    display: grid;
+    grid-template-columns: auto auto 10rem;
     align-self: center;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
+    align-items: baseline;
+    justify-content: end;
     gap: 16px;
     margin-top: 0;
     font-size: 2rem;
@@ -1600,7 +1602,14 @@ main:focus {
   }
 
   .row__state {
+    justify-self: end;
     margin-left: 0;
+  }
+
+  .row__state--note {
+    min-width: 0;
+    text-align: right;
+    justify-content: flex-end;
   }
 
   .next {

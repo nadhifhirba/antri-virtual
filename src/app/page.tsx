@@ -94,7 +94,7 @@ export default function BoardPage() {
             marks={marks}
             selectedId={selected.id}
             onSelect={(id) => pick(id)}
-            label={`Jam stasiun. Sektor merah muda: ${duration(eta)} dari sekarang sampai ${
+            label={`Jam stasiun. Sektor merah muda: ${duration(eta, now)} dari sekarang sampai ${
               mine ? `nomor kamu ${pad(mine)}` : 'nomor berikutnya'
             } di ${selected.name} dipanggil.`}
           />
@@ -130,7 +130,7 @@ export default function BoardPage() {
             <span className="tag">{codeOf(selectedIndex)}</span> {selected.name}
           </h1>
           <ClockLegend>
-            Merah muda di jam: {duration(eta)} menunggu sampai {mine ? `nomor kamu ${pad(mine)}` : 'giliranmu'} dipanggil.
+            Merah muda di jam: {duration(eta, now)} menunggu sampai {mine ? `nomor kamu ${pad(mine)}` : 'giliranmu'} dipanggil.
           </ClockLegend>
           {mine ? (
             <>
@@ -145,7 +145,7 @@ export default function BoardPage() {
                     <span className="num">
                       <Time value={callTime(now, mineEta)} />
                     </span>
-                    , {duration(mineEta)} lagi.
+                    , {duration(mineEta, now)} lagi.
                   </>
                 )}{' '}
                 Sedang dilayani&nbsp;<span className="num">{pad(selected.currentNumber)}</span>.
@@ -165,7 +165,7 @@ export default function BoardPage() {
                   'Tidak ada yang menunggu. '
                 ) : (
                   <>
-                    {waitingOf(selected)}&nbsp;orang di&nbsp;depan, {duration(eta)}.{' '}
+                    {waitingOf(selected)}&nbsp;orang di&nbsp;depan, {duration(eta, now)}.{' '}
                   </>
                 )}
                 Sedang dilayani&nbsp;<span className="num">{pad(selected.currentNumber)}</span>.
@@ -242,7 +242,7 @@ export default function BoardPage() {
                     <span className="row__time">
                       <Time value={callTime(now, queueEta)} />
                     </span>
-                    <span className="row__unit">{duration(queueEta)}</span>
+                    <span className="row__unit">{duration(queueEta, now)}</span>
                     <span
                       className={tickets[queue.id] ? 'row__state row__state--note' : 'row__state'}
                       aria-hidden={tickets[queue.id] ? undefined : true}

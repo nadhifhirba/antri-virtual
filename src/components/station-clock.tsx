@@ -26,7 +26,8 @@ const SECTOR_C = 2 * Math.PI * SECTOR_R;
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
 const RING = 0.93;
 const CHIP_GAP = 8;
-const NUDGE = 16;
+const OUTWARD = 8;
+const DEPART_MIN_PX = 44;
 
 function dayMinutes(now: Date) {
   const { hours, minutes, seconds } = wib(now);
@@ -37,35 +38,33 @@ function placeMarks(now: Date, marks: ClockMark[], size: number) {
   const start = dayMinutes(now);
   const radius = Math.max(1, size / 2);
   const chip = 52;
-  const step = (chip + CHIP_GAP) / radius;
-  const crowdedDeg = (((chip + CHIP_GAP) / (radius * RING)) * 180) / Math.PI;
   const placed = marks
     .map((mark) => ({ ...mark, angle: ((start + mark.minutes) % 720) * 0.5 }))
     .sort((a, b) => a.angle - b.angle);
-  const levels: number[][] = [];
   const done: { x: number; y: number }[] = [];
+  const offsets: number[] = [0];
+  for (let px = 2; px <= chip + CHIP_GAP; px += 2) {
+    if (px <= OUTWARD) offsets.push(px);
+    offsets.push(-px);
+  }
   return placed.map((mark) => {
-    const near = (angle: number) => {
-      const apart = Math.abs(angle - mark.angle) % 360;
-      return Math.min(apart, 360 - apart) < crowdedDeg;
-    };
-    let level = levels.findIndex((angles) => !angles.some(near));
-    if (level === -1) {
-      levels.push([]);
-      level = levels.length - 1;
-    }
-    levels[level].push(mark.angle);
-    let r = RING + (level % 2 === 0 ? level / 2 : -(level + 1) / 2) * step;
     const rad = (mark.angle * Math.PI) / 180;
     const at = (ring: number) => ({ x: Math.sin(rad) * ring * radius, y: -Math.cos(rad) * ring * radius });
     const clear = (ring: number) => {
       const p = at(ring);
       return done.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= chip + CHIP_GAP);
     };
-    for (let push = 0; push < NUDGE && !clear(r); push += 2) r += 2 / radius;
+    const shift = offsets.find((px) => clear(RING + px / radius)) ?? -(chip + CHIP_GAP);
+    const r = RING + shift / radius;
     done.push(at(r));
     return { ...mark, x: 50 + Math.sin(rad) * r * 50, y: 50 - Math.cos(rad) * r * 50 };
   });
+}
+
+function departPoints(size: number) {
+  const k = size > 0 ? Math.max(1, Math.min(1.8, DEPART_MIN_PX / ((64 * size) / 1000))) : 1;
+  const half = 32 * k;
+  return `${CENTER - half},20 ${CENTER + half},20 ${CENTER},${20 + 72 * k}`;
 }
 
 export function ClockLegend({ children }: { children: ReactNode }) {
@@ -149,7 +148,7 @@ export default function StationClock({ now, marks, selectedId, onSelect, label, 
         {now && depart !== undefined ? (
           <polygon
             className="clock__depart"
-            points="468,20 532,20 500,92"
+            points={departPoints(size)}
             transform={`rotate(${((minutesNow + depart) % 720) * 0.5} ${CENTER} ${CENTER})`}
             aria-hidden="true"
           />

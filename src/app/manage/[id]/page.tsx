@@ -99,7 +99,7 @@ export default function ManageQueuePage() {
           <StationClock
             now={now}
             marks={[{ id: queue.id, code: '', minutes: eta, label: queue.name }]}
-            label={`Jam stasiun. Sektor merah muda: ${duration(eta)} sampai nomor terakhir selesai dilayani.`}
+            label={`Jam stasiun. Sektor merah muda: ${duration(eta, now)} sampai nomor terakhir selesai dilayani.`}
           />
         </div>
 
