@@ -62,7 +62,7 @@ function placeMarks(now: Date, marks: ClockMark[], size: number) {
 }
 
 function departPoints(size: number) {
-  const k = size > 0 ? Math.max(1, Math.min(1.8, DEPART_MIN_PX / ((64 * size) / 1000))) : 1;
+  const k = size > 0 ? Math.max(1, Math.min(2.5, DEPART_MIN_PX / ((64 * size) / 1000))) : 1;
   const half = 32 * k;
   return `${CENTER - half},20 ${CENTER + half},20 ${CENTER},${20 + 72 * k}`;
 }

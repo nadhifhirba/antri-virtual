@@ -1612,6 +1612,11 @@ main:focus {
     justify-content: flex-end;
   }
 
+  .row--closed .row__unit {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+
   .next {
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: 24px;
